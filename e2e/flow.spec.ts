@@ -93,3 +93,21 @@ test("print layout hides controls and keeps the report", async ({ page }) => {
   await expect(page.getByRole("article")).toBeVisible();
   await expect(page.getByLabel("Research topic or question")).toBeHidden();
 });
+
+test.describe("theme survives hydration", () => {
+  const errs = (page: import("@playwright/test").Page) => { const e: string[] = []; page.on("console", (m) => { if (m.type() === "error") e.push(m.text()); }); page.on("pageerror", (x) => e.push(String(x))); return e; };
+  test("saved dark choice persists after reload, no #418", async ({ page }) => {
+    const e = errs(page);
+    await page.goto("/"); await page.evaluate(() => localStorage.setItem("theme", "dark")); await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    expect(e.filter((x) => /418|hydrat/i.test(x))).toEqual([]);
+  });
+  test("OS dark preference applies on load, no #418", async ({ browser }) => {
+    const ctx = await browser.newContext({ colorScheme: "dark" }); const page = await ctx.newPage(); const e = errs(page);
+    await page.goto("/"); await page.waitForLoadState("networkidle");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    expect(e.filter((x) => /418|hydrat/i.test(x))).toEqual([]);
+    await ctx.close();
+  });
+});

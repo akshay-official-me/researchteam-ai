@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AIModePanel } from "@/components/kit/ai-mode-panel";
 import { Button } from "@/components/kit/ui";
 import { useAISettings } from "@/lib/ai-settings";
@@ -32,7 +32,9 @@ export function ResearchTeam() {
   const [reviewer, setReviewer] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [note, setNote] = useState("");
-  const [guide, setGuide] = useState(() => (typeof window === "undefined" ? false : !readOnb()));
+  const seen = useSyncExternalStore(() => () => {}, readOnb, () => true);
+  const [override, setGuide] = useState<boolean | null>(null);
+  const guide = override ?? !seen;
   const abort = useRef<AbortController | null>(null);
   const [runSources, setRunSources] = useState<Source[]>([]);
 
@@ -100,20 +102,21 @@ export function ResearchTeam() {
 
   return (
     <div className="space-y-6">
-      <div className="no-print grid items-center gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="no-print grid grid-cols-[minmax(0,1fr)] items-center gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <p className="eyebrow">Multi-agent research · human-reviewed</p>
           <h1 className="mt-2 text-4xl font-semibold leading-[1.1] sm:text-5xl">Research your team can <em className="text-accent not-italic underline decoration-1 underline-offset-4">audit</em>, line by line.</h1>
           <p className="mt-4 max-w-xl text-base text-muted-foreground">Hand the team a topic and your own source notes. A Planner, Researcher, Writer and Critic pass the work along in plain view, the Critic flags every claim your sources don&apos;t back up, and nothing is exported until you sign it off.</p>
         </div>
         <svg aria-hidden viewBox="0 0 320 180" className="hidden w-full max-w-sm justify-self-end lg:block">
-          <g fill="none" stroke="var(--border)" strokeWidth="1.5"><rect x="8" y="8" width="304" height="164" rx="10" fill="var(--card)" /><path d="M24 40h96M24 56h160M24 72h130" strokeLinecap="round" /></g>
+          <g fill="none" stroke="var(--foreground)" strokeWidth="1.5"><rect x="8" y="8" width="304" height="164" rx="10" fill="var(--card)" /></g><g fill="none" stroke="var(--muted-foreground)" strokeWidth="3" strokeLinecap="round"><path d="M24 36h110M24 54h150M24 72h96M24 90h70" /></g><path d="M24 108h120" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 6" />
           <g fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round"><path className="draw" d="M70 130h40M150 130h40M230 130h30" /></g>
           <g>{[["P", 56], ["R", 130], ["W", 210], ["C", 280]].map(([l, x]) => (<g key={l as string}><circle cx={x as number} cy="130" r="16" fill={l === "C" ? "var(--accent)" : "var(--primary)"} /><text x={x as number} y="135" textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--primary-foreground)" fontFamily="var(--font-mono-src)">{l}</text></g>))}</g>
-          <rect x="188" y="30" width="100" height="22" rx="11" fill="var(--bad-bg)" /><text x="238" y="45" textAnchor="middle" fontSize="11" fill="var(--bad-fg)" fontFamily="var(--font-sans-src)">1 claim flagged</text>
+          <rect x="178" y="26" width="120" height="26" rx="13" fill="var(--bad-bg)" stroke="var(--bad-fg)" strokeWidth="1.5" /><text x="238" y="43" textAnchor="middle" fontSize="11" fill="var(--bad-fg)" fontFamily="var(--font-sans-src)">1 claim flagged</text>
         </svg>
       </div>
 
+      <a href="#results" className="no-print inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4 lg:hidden">Jump to results ↓</a>
       {guide && (
         <section aria-labelledby="guide-h" className="no-print rise rounded-lg border border-border bg-muted/60 p-5">
           <p className="eyebrow">Sample dossier · fictional</p>
@@ -132,7 +135,7 @@ export function ResearchTeam() {
 
       <p role="status" aria-live="polite" className="no-print min-h-5 text-sm text-muted-foreground">{note}</p>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="no-print space-y-4">
           <BriefPanel topic={topic} setTopic={setTopic} sources={sources} setSources={setSources} hyp={hyp} setHyp={setHyp} errors={errors} disabled={busy} />
           <AIModePanel
