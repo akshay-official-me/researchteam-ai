@@ -14,6 +14,7 @@
   --primary-foreground: #f8f5ec;
   --accent: #b4491c;
   --ring: #b4491c;
+  --signal: #b4491c; --rule: #101a2c; --chart-grid: #101a2c22; --chart-2: #1c3250;
   --ok-bg: #dcebdd; --ok-fg: #17492c;
   --warn-bg: #f3e3b8; --warn-fg: #5a410a;
   --bad-bg: #f5d6cc; --bad-fg: #7d1f0c;
@@ -29,6 +30,7 @@
   --primary-foreground: #0c121d;
   --accent: #f08a5d;
   --ring: #e5be78;
+  --signal: #f08a5d; --rule: #e5be78; --chart-grid: #e9e6dc22; --chart-2: #e5be78;
   --ok-bg: #153626; --ok-fg: #a8e0bf;
   --warn-bg: #3d3010; --warn-fg: #f1d68c;
   --bad-bg: #4a1d14; --bad-fg: #ffc3b0;
@@ -45,6 +47,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-ring: var(--ring);
+  --color-signal: var(--signal);
   --font-sans: var(--font-sans-src), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-src), ui-monospace, monospace;
   --font-display: var(--font-display-src), Georgia, "Times New Roman", serif;
@@ -77,3 +80,14 @@ body {
   --font-mono: var(--font-mono-src), ui-monospace, monospace;
 }
 body { --font-display: var(--font-display-src), Georgia, "Times New Roman", serif; }
+.folio { border-top: 2px solid var(--rule); }
+.kicker { font-family: var(--font-mono), monospace; font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-foreground); }
+.rise-2 { animation-delay: 90ms; } .rise-3 { animation-delay: 180ms; }
+.skeleton { background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklab, var(--muted) 60%, var(--card)) 50%, var(--muted) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.caret::after { content: ""; display: inline-block; width: 0.5ch; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: var(--signal); animation: blink 0.9s steps(2) infinite; }
+@keyframes blink { to { opacity: 0; } }
+@keyframes slidein { from { transform: translateX(-100%); } to { transform: none; } }
+.slide-in { animation: slidein 200ms cubic-bezier(.2,.7,.2,1) both; }
+.nav-link[aria-current="page"] { background: var(--muted); box-shadow: inset 3px 0 0 var(--signal); font-weight: 600; }
+@media print { .app-chrome { display: none !important; } .app-main { padding: 0 !important; } }

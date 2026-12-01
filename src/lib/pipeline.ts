@@ -14,7 +14,7 @@ const initial = (brief: Brief): Step[] => AGENTS.map((a, i) => ({
   input: i === 0 ? `Topic: ${brief.topic}\n${brief.sources.length} source(s): ${brief.sources.map((s) => s.id).join(", ")}${brief.hypotheses.length ? `\n${brief.hypotheses.length} hypothesis(es) to test` : ""}` : "",
 }));
 
-export type RunOpts = { engine: Engine; ask?: Ask; model?: string; onStep?: (steps: Step[]) => void; signal?: AbortSignal };
+export type RunOpts = { engine: Engine; ask?: Ask; model?: string; onStep?: (steps: Step[]) => void; signal?: AbortSignal; /** ms to pause between agents so the UI can show the handoffs (demo runs are otherwise instant) */ pace?: number };
 
 export async function runPipeline(brief: Brief, o: RunOpts): Promise<RunResult> {
   const steps = initial(brief);
@@ -22,16 +22,17 @@ export async function runPipeline(brief: Brief, o: RunOpts): Promise<RunResult> 
   const live = o.engine === "live";
   if (live && !o.ask) throw new Error("Live mode needs an API key");
   const check = () => { if (o.signal?.aborted) throw new DOMException("Run cancelled", "AbortError"); };
-  const begin = (i: number, input?: string) => { if (input) steps[i].input = input; steps[i].status = "running"; emit(); check(); };
+  const pause = () => (o.pace ? new Promise<void>((r) => setTimeout(r, o.pace)) : undefined);
+  const begin = async (i: number, input?: string) => { if (input) steps[i].input = input; steps[i].status = "running"; emit(); await pause(); check(); };
   const finish = (i: number, output: string) => { steps[i].status = "done"; steps[i].output = output; emit(); };
   let i = 0;
   try {
-    begin(0);
+    await begin(0);
     const plan = live ? await livePlan(o.ask!, brief.topic, brief.sources) : demoPlan(brief.topic, brief.sources);
     finish(0, plan.questions.map((q) => `${q.id}: ${q.question}`).join("\n"));
 
     i = 1;
-    begin(1, plan.questions.map((q) => `${q.id}: ${q.question}`).join("\n"));
+    await begin(1, plan.questions.map((q) => `${q.id}: ${q.question}`).join("\n"));
     let findings, note = "";
     if (live) { const r = await liveResearch(o.ask!, plan, brief.sources); findings = r.findings; if (r.dropped) note = `\n(${r.dropped} model quote(s) dropped: not found verbatim in the sources)`; }
     else findings = demoResearch(plan, brief.topic, brief.sources);
@@ -40,13 +41,13 @@ export async function runPipeline(brief: Brief, o: RunOpts): Promise<RunResult> 
     finish(1, fText + note);
 
     i = 2;
-    begin(2, fText);
+    await begin(2, fText);
     const report = live ? await liveWrite(o.ask!, brief.topic, plan, findings, brief.hypotheses, brief.sources) : demoWrite(brief.topic, plan, findings, brief.hypotheses, brief.sources);
     const rText = report.sections.map((s) => `## ${s.heading}\n${s.claims.map((c) => `- ${c.text} ${c.cites.map((x) => `[${x}]`).join("")}`).join("\n")}`).join("\n");
     finish(2, rText);
 
     i = 3;
-    begin(3, rText);
+    await begin(3, rText);
     const verdicts = live ? await liveCritic(o.ask!, report, brief.sources) : demoCritic(report, brief.sources);
     const cnt = (s: string) => verdicts.filter((v) => v.status === s).length;
     finish(3, `${cnt("supported")} supported, ${cnt("weak")} weak, ${cnt("unsupported")} unsupported of ${verdicts.length} claims\n` + verdicts.filter((v) => v.status !== "supported").map((v) => `${v.claimId} ${v.status}: ${v.reason}`).join("\n"));
