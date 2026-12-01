@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Identity: "dossier". Warm paper and ink navy, brass for emphasis, vermilion only for flags.
+   Dark mode is a designed night palette (ink-blue surfaces, brass primary), not an inversion. */
+:root {
+  --background: #f3efe6;
+  --foreground: #101a2c;
+  --muted: #e9e4d8;
+  --muted-foreground: #4f5a6e;
+  --card: #fbf9f4;
+  --border: #d6cfbe;
+  --primary: #1c3250;
+  --primary-foreground: #f8f5ec;
+  --accent: #b4491c;
+  --ring: #b4491c;
+  --ok-bg: #dcebdd; --ok-fg: #17492c;
+  --warn-bg: #f3e3b8; --warn-fg: #5a410a;
+  --bad-bg: #f5d6cc; --bad-fg: #7d1f0c;
+}
+.dark {
+  --background: #0c121d;
+  --foreground: #e9e6dc;
+  --muted: #151d2d;
+  --muted-foreground: #a3adbf;
+  --card: #111928;
+  --border: #25314a;
+  --primary: #e5be78;
+  --primary-foreground: #0c121d;
+  --accent: #f08a5d;
+  --ring: #e5be78;
+  --ok-bg: #153626; --ok-fg: #a8e0bf;
+  --warn-bg: #3d3010; --warn-fg: #f1d68c;
+  --bad-bg: #4a1d14; --bad-fg: #ffc3b0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-sans-src), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-src), ui-monospace, monospace;
+  --font-display: var(--font-display-src), Georgia, "Times New Roman", serif;
+}
+
+body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; }
+h1, h2, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; }
+.badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.badge-bad { background: var(--bad-bg); color: var(--bad-fg); }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted-foreground); }
+.rise { animation: rise 220ms ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.draw { stroke-dasharray: 120; stroke-dashoffset: 120; animation: draw 250ms ease-out 100ms forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.pulse-dot { animation: pulse 900ms ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .draw { stroke-dashoffset: 0; } }
+@media print {
+  .no-print, header, footer, a[href="#main"] { display: none !important; }
+  body { background: #fff; color: #000; }
+  main { padding: 0 !important; max-width: none !important; }
+  .grid { display: block !important; }
+}
