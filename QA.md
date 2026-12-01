@@ -27,3 +27,21 @@ Screenshots in `docs/design-review/` (1280 and 360, light and dark, home, run, r
 
 ### Not verified
 Live BYOK with a real OpenAI, Anthropic or Gemini key; Firefox and WebKit on the live site; Lighthouse not run; reduced-motion behaviour not checked.
+
+## Round 2 on live, 2026-12-01, commit 06e9311: **FAIL (design regression, one-line fix)**
+Clean clone: lint clean, 20 unit tests, build OK, audit 0. CSP and headers present on 3 of 3 curls (200). Repo e2e against live: 13/13 (axe, 44px, 360 and 1280, light and dark, new theme tests).
+
+### Fixed since round 1
+- Dark mode: saved choice and OS dark preference both apply on load (2 runs each). No console errors and no React #418 on any run. The hydration mismatch in the onboarding guide state was the real cause.
+- 360px "Jump to results" link: visible only below the desktop breakpoint, 44px high, scrolls to the results. No sideways scroll at 360 or 1280.
+- Handoffs and export gate regression: Download Markdown disabled until flagged claims are decided plus a name plus the approval box; enabled after.
+
+### Blocking defect: web fonts no longer load, so the identity is gone
+Computed `h1` font-family on live is the system stack (-apple-system, Segoe UI, Roboto), not Newsreader; body is not IBM Plex. Light and dark. Screenshots `docs/design-review/qa2-*` show Arial-like text with odd word spacing, and digits in the placeholder text render with wide gaps. Cause: commit 06e9311 moved the three `next/font` variable classes from `<html>` to `<body>` in `src/app/layout.tsx`. The tokens `--font-sans`, `--font-display` and `--font-mono` are defined at `:root` in `globals.css:48-50` and reference `--font-*-src`, which now exists only on `<body>`, so they resolve to nothing. This follows my round 1 suggestion; that suggestion was wrong, and the hydration fix by the developer already removed #418, so the move is not needed.
+**Fix:** restore `className={`${sans.variable} ${mono.variable} ${display.variable} h-full antialiased`}` on `<html>` (keep `suppressHydrationWarning`) and keep everything else from 06e9311. Verified in a scratch copy: serif heading font returns, saved dark and OS dark both still apply, 0 console errors. Then add an e2e check that `getComputedStyle(h1).fontFamily` starts with the display font.
+
+### Design review: no generic AI look: **FAIL as deployed** (becomes PASS with the fix above)
+- With fonts working (round 1 screenshots `docs/design-review/{1280,360}-*`): own "dossier" identity, designed dark palette, custom SVG. The new hero (flagged claim card with a dotted handoff line and P/R/W/C markers) is stronger than round 1.
+- As deployed, the serif and Plex pairing is lost, which removes the main identity carrier. The page then looks like a default system-font template.
+- Screenshots for this round: `docs/design-review/qa2-{1280,360}-{light,dark}-{1-home,2-run,3-review}.png`.
+Not verified: live BYOK with a real key; Firefox and WebKit on live; Lighthouse; reduced motion; the screenshots after the fix (only the scratch copy was checked, by computed style, not visually).
