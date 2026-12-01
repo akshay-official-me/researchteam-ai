@@ -71,3 +71,9 @@ h1, h2, .font-display { font-family: var(--font-display); letter-spacing: -0.01e
   main { padding: 0 !important; max-width: none !important; }
   .grid { display: block !important; }
 }
+/* Font variables are defined on <body> by next/font, so re-declare the stacks here where they resolve. */
+body {
+  --font-sans: var(--font-sans-src), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-src), ui-monospace, monospace;
+}
+body { --font-display: var(--font-display-src), Georgia, "Times New Roman", serif; }
