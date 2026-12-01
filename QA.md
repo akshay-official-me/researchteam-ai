@@ -45,3 +45,13 @@ Computed `h1` font-family on live is the system stack (-apple-system, Segoe UI, 
 - As deployed, the serif and Plex pairing is lost, which removes the main identity carrier. The page then looks like a default system-font template.
 - Screenshots for this round: `docs/design-review/qa2-{1280,360}-{light,dark}-{1-home,2-run,3-review}.png`.
 Not verified: live BYOK with a real key; Firefox and WebKit on live; Lighthouse; reduced motion; the screenshots after the fix (only the scratch copy was checked, by computed style, not visually).
+
+## Round 3 on live, 2026-12-01, commit aba7f0b: **PASS**
+Clean clone: lint clean, 20 unit tests, build OK, audit 0. CSP, XFO DENY and nosniff present on 3 of 3 curls (200). Repo e2e against live: 13/13 (axe, 44px, 360 and 1280, light and dark, theme tests).
+- Fonts: computed `h1` font-family is Newsreader in all 4 viewport and theme runs (waited 2s). Plex Sans and Mono are in use for body and labels.
+- Dark: a saved dark choice and an OS dark preference both apply on load (2 runs each). 0 console errors, no React #418, in all 8 runs.
+- 360px: "Jump to results" link visible below the desktop breakpoint and scrolls to the results; no sideways scroll at 360 or 1280.
+- Regression: handoffs visible; export disabled until flagged claims are decided plus a name plus the approval box; enabled after.
+### Design review: no generic AI look: **PASS**
+Screenshots: `docs/design-review/qa3-{1280,360}-{light,dark}-{1-home,2-run,3-review}.png` (earlier `qa2-*` files show the font regression and can be deleted). Serif headings, brass and vermilion on ink-navy dark, paper light, a flagged-claim hero card with a dotted handoff line and P/R/W/C markers, no emoji, no purple. It reads as a dossier tool, and it is distinct from flowpilot-ai and insightboard-ai.
+Not verified: live BYOK with a real key; Firefox and WebKit on live; Lighthouse; reduced motion.
