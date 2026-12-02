@@ -52,6 +52,6 @@ npm run lint && npm test && npm run build && npm run e2e
 Deploy: `npm run build` then `wrangler pages deploy out --project-name researchteam-ai` (Cloudflare Pages free tier).
 
 ## Limits
-Sources are capped (8 sources, 60k characters each, 200k total). The demo critic is lexical: it catches missing or altered figures and weak matches, but can miss subtle meaning changes. Nothing is persisted except a "guide dismissed" flag.
+Sources are capped (8 sources, 60k characters each, 200k total). The demo critic is lexical: it catches missing or altered figures and weak matches, but can miss subtle meaning changes. Dossiers, review decisions, activity, notifications, team changes, demo API key records and preferences persist in this browser's localStorage (an AI key you paste is kept in memory only). There is no server or sync; Settings can export or reset the workspace. Team roles, billing, integrations and API keys are simulated.
 
 Built by Akshay Kumar, available for freelance agentic-AI projects. MIT licensed.
