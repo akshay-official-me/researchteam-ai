@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/kit/theme-toggle";
 import { Modal, PageHeader, inputCls } from "@/components/kit/primitives";
 import { useWorkspace } from "@/lib/workspace";
 
-const SHORTCUTS = [["⌘K / Ctrl K", "Command palette"], ["⌘/Ctrl Enter", "Run the research team"], ["Esc", "Close dialogs and menus"], ["Tab", "Move through every control"]];
+const SHORTCUTS = [["⌘K / Ctrl K", "Command palette"], ["⌘/Ctrl Enter", "Run the team (research pages)"], ["Esc", "Close dialogs and menus"], ["Tab", "Move through every control"]];
 export function SettingsPage() {
   const w = useWorkspace();
   const [name, setName] = useState(w.prefs.workspace);

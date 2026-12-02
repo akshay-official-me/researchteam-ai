@@ -14,7 +14,7 @@ export function ActivityPage() {
   const actors = useMemo(() => [...new Set(w.activity.map((a) => a.actor))].sort(), [w.activity]);
   const f = useMemo(() => { const t = q.trim().toLowerCase(); return w.activity.filter((a) => (kind === "all" || a.kind === kind) && (actor === "all" || a.actor === actor) && (!t || `${a.target} ${a.detail ?? ""} ${a.actor}`.toLowerCase().includes(t))); }, [w.activity, q, kind, actor]);
   const pages = Math.max(1, Math.ceil(f.length / PAGE)); const cur = Math.min(page, pages - 1);
-  const exportCsv = () => { const u = URL.createObjectURL(new Blob([toCSV(["time", "actor", "type", "what", "detail"], f.map((a) => [new Date(a.at).toISOString(), a.actor, a.kind, a.target, a.detail ?? ""]))], { type: "text/csv" })); const el = document.createElement("a"); el.href = u; el.download = "insightboard-audit-log.csv"; el.click(); URL.revokeObjectURL(u); w.toast(`Exported ${f.length} events.`); };
+  const exportCsv = () => { const u = URL.createObjectURL(new Blob([toCSV(["time", "actor", "type", "what", "detail"], f.map((a) => [new Date(a.at).toISOString(), a.actor, a.kind, a.target, a.detail ?? ""]))], { type: "text/csv" })); const el = document.createElement("a"); el.href = u; el.download = "researchteam-audit-log.csv"; el.click(); URL.revokeObjectURL(u); w.toast(`Exported ${f.length} events.`); };
   const reset = (fn: () => void) => { fn(); setPage(0); };
   return (
     <>

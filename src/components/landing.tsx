@@ -10,8 +10,8 @@ const FEATURES: { icon: GlyphName; t: string; d: string }[] = [
   { icon: "ask", t: "Four agents, in plain view", d: "A Planner, Researcher, Writer and Critic hand work over visibly. Open any step to see exactly what it received and produced." },
   { icon: "check", t: "A Critic that flags, not flatters", d: "Every claim gets a verdict (supported, weak or unsupported) with the matching evidence, and a confidence label you can read at a glance." },
   { icon: "lock", t: "Human review before export", d: "Nothing leaves until a named reviewer has decided on each flagged claim: keep as unverified, remove, or edit and re-check." },
-  { icon: "library", t: "A library that remembers", d: "Dossiers with tags, stars, search, filters, sorting and bulk actions. Re-run any dossier after editing its brief and compare runs." },
-  { icon: "chart", t: "Analytics from your own work", d: "Runs per day, flagged-claim rate and review turnaround, computed from the workspace activity, not invented." },
+  { icon: "library", t: "A library that remembers", d: "Dossiers with tags, stars, search, filters, sorting and bulk actions. Re-run any dossier after editing its brief; every run is logged in Run history." },
+  { icon: "chart", t: "Analytics from your own work", d: "Runs per day, flagged-claim rate and review sign-offs, computed from the workspace's activity log and dossiers (the sample history is invented)." },
   { icon: "team", t: "Roles, audit log and API keys", d: "Owner, Admin, Analyst and Viewer roles, a searchable audit log with CSV export, and scoped keys that can be revoked." },
 ];
 const STEPS = [["Brief the team", "Give a topic, your own source notes and any assumptions you want tested."], ["Watch the handoffs", "See each agent's input and output, with citations back to your sources."], ["Review and export", "Decide on flagged claims, name yourself as reviewer, then export Markdown, print or share."]];
@@ -61,7 +61,7 @@ export function Landing() {
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Hero />
         <section id="features" aria-labelledby="f-h" className="scroll-mt-4 py-10">
-          <p className="kicker">What is inside</p><h2 id="f-h" className="mt-1 font-display text-3xl font-semibold tracking-tight">A full analytics workspace, not a chat box</h2>
+          <p className="kicker">What is inside</p><h2 id="f-h" className="mt-1 font-display text-3xl font-semibold tracking-tight">A full research workspace, not a chat box</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{FEATURES.map((f) => (
             <li key={f.t} className="folio rounded-lg border border-border bg-card p-5"><Glyph name={f.icon} size={22} className="text-signal" /><h3 className="mt-3 font-display text-lg font-semibold">{f.t}</h3><p className="mt-1 text-sm text-muted-foreground">{f.d}</p></li>))}</ul>
         </section>
