@@ -1,5 +1,43 @@
 # QA: researchteam-ai
 
+## v2 re-test on live, 2026-12-02, commit 23495f8: **PASS (D1–D12 fixed; 2 minor non-blocking notes)**
+Tester: QA Engineer 2. Site: https://researchteam-ai.pages.dev. No app code changed.
+
+**Live = 23495f8:** fresh build compared file by file: 68 of 71 files match (HTML with build ID masked, RSC .txt excluded); the other 3 are build-ID-named manifests.
+
+### D1–D12, re-checked on live (Chromium, own script)
+| # | Result | Evidence |
+|---|---|---|
+| D1 | Fixed | Reviewer-edited false claim ("save 99% of all time") prints with "UNVERIFIED (unsupported)… edited by reviewer"; header has reviewer, date, counts; app page title hidden. Print media + generated A4 PDF; `qa-v2b-D1-print.png`. Removed claims do not print. |
+| D2 | Fixed | Share page: no buttons or inputs in the report; prints "Shared brief, not human-reviewed" with the label. `qa-v2b-D2-share.png` |
+| D3 | Fixed | Meta+Enter runs; Ctrl+Enter ignored while ⌘K is open; "turnaround"/"compare runs" gone; weekday/weekend line (2.6 / 3.3) matches my own count. |
+| D4 | Fixed | `researchteam-audit-log.csv`; research heading. |
+| D5 | Fixed | New email joins as Admin with Invite and is listed; an existing Viewer keeps Viewer, no Invite. |
+| D6 | Fixed | Cancel and stubbed-401 live re-run both keep the saved report, with a message. |
+| D7 | Fixed | 360px title column 214px (was about 110), light and dark. |
+| D8 | Fixed | Menu: 0 focus escapes, Escape closes, focus returns, axe 0, Sign out present and works. |
+| D9 | Fixed | All hidden: Tag/Delete disabled; partly hidden: only the shown row exported, tagged, deleted. |
+| D10 | Fixed | 8 damaged-storage variants load every page tried; breadcrumb and tab title name the dossier; "Invite a teammate" unticked until an invite. |
+| D11 | Fixed | Demo and live run times separated; demo time excludes pacing (7ms); Print/Copy/Download logged one review event for the run. |
+| D12 | Fixed | README Limits accurate; per-competitor table with links, unread facts marked UNVERIFIED. |
+
+### Minor, non-blocking (both are conservative: nothing false is shown as verified)
+- **N1.** "Keep, mark unverified" stays on an already edited, still-unsupported claim; pressing it drops the edit and restores the original text (seen on screen; also true at e151e73, missed last round). Fix: hide Keep while the decision is an edit, or keep the edited text.
+- **N2.** After reload, an approved dossier printed from the browser menu is headed "Draft, not approved" (labels and counts stay correct). Fix: derive the header from the saved approval status and reviewer.
+
+### Regression and security
+- Clean clone: `npm ci --include=dev` (this machine sets NODE_ENV=production), lint, tsc, 27 unit tests, build, `npm audit` 0. Repo e2e on live: 30 passed, 4 skipped (axe in Firefox), Chromium + Firefox.
+- Run, edit and re-check, approve, Markdown copy and download (labels present), share link: work.
+- Headers present; `/.env`, `/.git/config` 404; no key patterns in the new commits; markup typed as reviewer name stayed inert; fake BYOK key not in storage, cookies or URL; the only external host contacted was the stubbed provider in the BYOK test. No page errors apart from that forced 401.
+- 360px light and dark: no sideways scroll on 13 pages; 1280 spot check fine. Design review "no generic AI look": **PASS**. Screenshots: `docs/design-review/qa-v2b-*.png`.
+
+### Not verified
+Live BYOK with a real OpenAI, Anthropic or Gemini key; WebKit/Safari and real devices; Firefox beyond the repo e2e; a physical printer or the browser's print dialog; screen readers; Lighthouse; competitor links' content (6 of 7 sampled answered 200, Trustpilot refused the automated check with 403).
+
+---
+
+# Earlier rounds
+
 ## v2 verdict on live, 2026-12-02, commit e151e73: **FAIL (2 blockers, 10 other defects)**
 Tester: QA Engineer 2. Site: https://researchteam-ai.pages.dev. Against PRODUCT-UPGRADE.md + DESIGN-BAR.md. Line numbers refer to e151e73. No app code changed.
 
@@ -37,7 +75,7 @@ Live BYOK with a real OpenAI, Anthropic or Gemini key; WebKit/Safari and real de
 
 ---
 
-# Earlier rounds (v1)
+## Rounds before v2 (v1)
 
 ## Round 1 on live, 2026-12-01, commit 4d23c0e: **FAIL (one small fix, then PASS)**
 Tester: QA & Security Engineer. Site: https://researchteam-ai.pages.dev. Clean clone, `npm ci`.
