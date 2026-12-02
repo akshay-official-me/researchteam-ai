@@ -42,7 +42,14 @@ export async function seedDossiers(now: number): Promise<Dossier[]> {
   }
   return out;
 }
-export function load(): Dossier[] | null { try { const v = localStorage.getItem(KEY); return v ? (JSON.parse(v) as Dossier[]) : null; } catch { return null; } }
+/** Rejects saved data of the wrong shape, so a damaged store is re-seeded instead of breaking every page. */
+export function isDossierList(v: unknown): v is Dossier[] {
+  const obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object";
+  return Array.isArray(v) && v.every((d) => obj(d) && typeof d.id === "string" && typeof d.title === "string" && typeof d.topic === "string"
+    && [d.sources, d.runSources, d.runs, d.tags, d.hypotheses].every(Array.isArray) && obj(d.decisions)
+    && (d.run === undefined || (obj(d.run) && Array.isArray(d.run.verdicts) && Array.isArray(d.run.steps) && obj(d.run.report) && Array.isArray(d.run.report.sections))));
+}
+export function load(): Dossier[] | null { try { const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null"); return isDossierList(v) ? v : null; } catch { return null; } }
 export function persist(d: Dossier[]) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* quota */ } }
 
 /* Share link: carries the brief only (topic, sources, hypotheses). The viewer re-runs the demo engine, so no results are trusted from the link. */

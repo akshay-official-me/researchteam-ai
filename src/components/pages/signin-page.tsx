@@ -6,6 +6,7 @@ import { Logo } from "@/components/kit/icons";
 import { Button } from "@/components/kit/ui";
 import { DemoButton } from "@/components/demo-button";
 import { inputCls } from "@/components/kit/primitives";
+import { joinByEmail } from "@/lib/members";
 import { useWorkspace } from "@/lib/workspace";
 
 export function SignInPage() {
@@ -21,7 +22,7 @@ export function SignInPage() {
         <p className="mt-1 text-sm text-muted-foreground">This is a demo: there are no real accounts or passwords. Nothing you type leaves your browser.</p>
         <DemoButton className="mt-5 w-full" label="Continue as the demo user (Priya Raman)" />
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or use any email<span className="h-px flex-1 bg-border" /></div>
-        <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; const n = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); w.signIn({ name: n, email: email.trim(), role: "Admin", title: "Guest" }); r.push("/app/"); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; const { session, members } = joinByEmail(w.members, email, Date.now()); w.setMembers(members); w.signIn(session); r.push("/app/"); }}>
           <label htmlFor="em" className="kicker">Work email</label>
           <input id="em" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} mt-1 w-full`} placeholder="you@company.example" />
           <Button type="submit" variant="outline" className="mt-3 w-full" disabled={!ok}>Sign in with email</Button>

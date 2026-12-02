@@ -16,7 +16,7 @@ export function OverviewPage() {
     { done: w.dossiers.some((d) => !d.sample), label: "Run research on your own brief", href: "/app/new/" },
     { done: w.dossiers.some((d) => d.status === "approved" && !d.sample), label: "Review and approve a dossier", href: "/app/library/" },
     { done: w.activity.some((a) => a.kind === "export" && a.at > Date.now() - 864e5 * 400 && a.id.startsWith("l")), label: "Export a dossier", href: "/app/library/" },
-    { done: w.members.length > 1, label: "Invite a teammate", href: "/app/team/" },
+    { done: w.activity.some((a) => a.kind === "member" && a.id.startsWith("l") && a.target.startsWith("Invited")), label: "Invite a teammate", href: "/app/team/" },
   ];
   const doneN = steps.filter((s) => s.done).length;
   return (

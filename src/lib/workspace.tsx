@@ -10,8 +10,9 @@ export type Session = { name: string; email: string; role: string; title: string
 const K = { session: "rt.session.v1", members: "rt.members.v1", activity: "rt.activity.v1", notes: "rt.notes.v1", keys: "rt.keys.v1", prefs: "rt.prefs.v1", onboarded: "rt.onboarded.v1" };
 
 function read<T>(key: string, fallback: () => T): T {
-  try { const v = localStorage.getItem(key); if (v) return JSON.parse(v) as T; } catch { /* corrupt or private mode */ }
-  const f = fallback(); write(key, f); return f;
+  const f = fallback();
+  try { const v = localStorage.getItem(key); if (v) { const p = JSON.parse(v) as T; if (!Array.isArray(f) || Array.isArray(p)) return p; } } catch { /* corrupt or private mode */ }
+  write(key, f); return f;
 }
 function write(key: string, v: unknown) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* quota */ } }
 
