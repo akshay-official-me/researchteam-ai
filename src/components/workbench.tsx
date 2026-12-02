@@ -8,7 +8,8 @@ import { Glyph } from "@/components/kit/glyph";
 import { Streamed } from "@/components/app/stream";
 import { useAISettings } from "@/lib/ai-settings";
 import { completeChat } from "@/lib/llm";
-import { runPipeline } from "@/lib/pipeline";
+import { AGENTS, runPipeline } from "@/lib/pipeline";
+import { useCrumb } from "@/components/app/crumb";
 import { SAMPLE_BRIEF } from "@/lib/samples";
 import { parseHypotheses, validateBrief } from "@/lib/sources";
 import { exportMarkdown, safeFileName } from "@/lib/exporter";
@@ -20,6 +21,8 @@ import { BriefPanel } from "./brief-panel";
 import { FlowView } from "./flow-view";
 import { StepsView } from "./steps-view";
 import { ReportView } from "./report-view";
+
+const PACE = 450;
 
 /** The research workbench: brief, agent run, review gate, approval and export. `dossierId` loads a saved dossier for editing and re-running. */
 export function Workbench({ dossierId }: { dossierId?: string }) {
@@ -45,6 +48,7 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
   const live = ai.mode === "byok";
   const needsKey = live && !ai.config;
   const current = id ? w.dossiers.find((d) => d.id === id) : undefined;
+  useCrumb(current?.title);
   const sig = (t: string, s: Source[], h: string) => JSON.stringify([t.trim(), s.map((x) => x.text), parseHypotheses(h)]);
 
   useEffect(() => {
@@ -65,12 +69,13 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
     if (errs.length) return;
     abort.current?.abort();
     const ac = new AbortController(); abort.current = ac;
-    setBusy(true); setRun(null); setRunErr(""); setDecisions({}); setConfirmed(false); setNote("");
+    const prevSteps = run?.steps; // the saved report stays until the new run succeeds
+    setBusy(true); setRunErr(""); setConfirmed(false); setNote("");
     const cfg = ai.config, t0 = performance.now();
     try {
-      const res = await runPipeline(brief, { engine: cfg ? "live" : "demo", model: cfg?.model, signal: ac.signal, onStep: setSteps, pace: cfg ? 0 : 450, ask: cfg ? (msgs) => completeChat(cfg, msgs, ac.signal) : undefined });
-      const d = fromRun(brief, res, Math.round(performance.now() - t0), current);
-      w.saveDossier(d); setId(d.id); setLoaded(d.id);
+      const res = await runPipeline(brief, { engine: cfg ? "live" : "demo", model: cfg?.model, signal: ac.signal, onStep: setSteps, pace: cfg ? 0 : PACE, ask: cfg ? (msgs) => completeChat(cfg, msgs, ac.signal) : undefined });
+      const d = fromRun(brief, res, Math.max(1, Math.round(performance.now() - t0 - (cfg ? 0 : PACE * AGENTS.length))), current); // run time excludes the display pacing
+      w.saveDossier(d); setDecisions({}); setId(d.id); setLoaded(d.id);
       w.log("run", brief.topic, { source: res.engine, ms: d.runs[0].ms, detail: `${d.runs[0].flagged} of ${d.runs[0].total} claims flagged` });
       if (d.runs[0].flagged) w.notify("Dossier ready for review", `“${d.title.slice(0, 70)}” has ${d.runs[0].flagged} flagged claim${d.runs[0].flagged > 1 ? "s" : ""}.`, `/app/dossier/?id=${d.id}`);
       setRunSources(brief.sources); setRun(res); setSteps(res.steps); setRunBrief(sig(brief.topic, brief.sources, brief.hypotheses.join("\n")));
@@ -78,10 +83,21 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
       window.history.replaceState(null, "", `/app/dossier/?id=${d.id}`);
       setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (e) {
-      const st = (e as { steps?: Step[] }).steps; if (st) setSteps(st);
-      setRunErr(e instanceof Error && e.name === "AbortError" ? "Run cancelled." : e instanceof Error ? e.message : "The run failed.");
+      const st = (e as { steps?: Step[] }).steps; if (prevSteps) setSteps(prevSteps); else if (st) setSteps(st);
+      const why = e instanceof Error && e.name === "AbortError" ? "Run cancelled." : e instanceof Error ? e.message : "The run failed.";
+      setRunErr(prevSteps ? `${why} The previous report is unchanged.` : why);
     } finally { setBusy(false); }
   };
+  const shortcut = useRef<() => void>(() => {});
+  useEffect(() => { shortcut.current = () => { if (!busy && !needsKey) void start(); }; });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.repeat) return;
+      if (document.querySelector('[aria-modal="true"]') || (e.target as HTMLElement).closest?.("#report")) return;
+      e.preventDefault(); shortcut.current();
+    };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
   const loadSample = () => { setTopic(SAMPLE_BRIEF.topic); setSources(SAMPLE_BRIEF.sources); setHyp(SAMPLE_BRIEF.hypotheses.join("\n")); setErrors([]); setNote("Sample loaded. Press Run, or edit it first."); };
   const clearAll = () => { abort.current?.abort(); setTopic(""); setSources([]); setHyp(""); setSteps(null); setRun(null); setRunErr(""); setDecisions({}); setErrors([]); setId(undefined); setLoaded(null); setNote("Cleared."); };
 
@@ -93,11 +109,11 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
   };
   const brief = { topic: current?.topic ?? topic, sources: runSources, hypotheses: [] as string[] };
   const md = () => run ? exportMarkdown(run, brief, decisions, reviewer, new Date().toISOString()) : "";
-  const approve = (what: string) => { if (id) { w.patchDossier(id, { status: "approved", reviewer: reviewer.trim(), decisions }); } w.log("export", `${what}: ${run?.report.title ?? ""}`, { detail: `Reviewed by ${reviewer.trim()}` }); };
+  const approve = (what: string) => { if (id) { w.patchDossier(id, { status: "approved", reviewer: reviewer.trim(), decisions }); } w.log("export", `${what}: ${run?.report.title ?? ""}`, { detail: `Reviewed by ${reviewer.trim()}` }); if (current?.status !== "approved") w.log("review", `Approved “${(run?.report.title ?? "").slice(0, 80)}”`, { detail: `by ${reviewer.trim()}` }); };
   const download = () => {
     const url = URL.createObjectURL(new Blob([md()], { type: "text/markdown;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = `${safeFileName(run?.report.title ?? "report")}.md`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    approve("Exported Markdown"); w.log("review", `Approved “${(run?.report.title ?? "").slice(0, 80)}”`); setNote("Approved. Markdown file downloaded."); w.toast("Dossier approved and exported.");
+    approve("Exported Markdown"); setNote("Approved. Markdown file downloaded."); w.toast("Dossier approved and exported.");
   };
   const copy = async () => { try { await navigator.clipboard.writeText(md()); approve("Copied Markdown"); setNote("Markdown copied to the clipboard."); } catch { setNote("Copy is blocked in this browser. Use Download instead."); } };
   const share = async () => {
@@ -165,7 +181,7 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
               </section>
               <h2 className="no-print font-display text-xl font-semibold">Review the report</h2>
               <p className="no-print text-sm text-muted-foreground">{pending.length === 0 ? "Every flagged claim has a decision." : `${pending.length} flagged claim${pending.length > 1 ? "s need" : " needs"} your decision (keep as unverified, remove, or edit).`}</p>
-              <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} />
+              <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} reviewer={reviewer} approved={canExport} />
               <section aria-labelledby="exp-h" className="no-print space-y-3 rounded-lg border border-border bg-card p-4">
                 <h2 id="exp-h" className="font-display text-xl font-semibold">Approve and export</h2>
                 <label htmlFor="reviewer" className="block text-sm font-medium">Reviewed by</label>

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/kit/ui";
 import { PageHeader, Stat, inputCls } from "@/components/kit/primitives";
 import { ResultChart } from "@/components/result-chart";
+import { weekSplit } from "@/lib/stats";
 import { useWorkspace } from "@/lib/workspace";
 
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -31,7 +32,8 @@ export function AnalyticsPage() {
   const byEngine = top(group(runs, (a) => (a.source === "live" ? "Live (own key)" : "Demo engine")));
   const status = top(group(w.dossiers, (d) => d.status));
   const flagRate = w.dossiers.filter((d) => d.run).map((d) => [d.title.slice(0, 22), Math.round((100 * (d.run!.verdicts.filter((v) => v.status !== "supported").length)) / Math.max(1, d.run!.verdicts.length))] as unknown[]);
-  const avg = runs.length ? Math.round(runs.reduce((s, a) => s + (a.ms ?? 0), 0) / runs.length) : 0;
+  const demoRuns = runs.filter((a) => a.source !== "live"), liveRuns = runs.filter((a) => a.source === "live");
+  const mean = (l: typeof runs) => Math.round(l.reduce((s, a) => s + (a.ms ?? 0), 0) / l.length);
   const reviews = w.activity.filter((a) => a.kind === "review" && a.at > Date.now() - range * 864e5).length;
   const peak = [...days].sort((a, b) => Number(b[1]) - Number(a[1]))[0];
   return (
@@ -40,10 +42,10 @@ export function AnalyticsPage() {
         <div><label htmlFor="rg" className="kicker mr-2">Range</label><select id="rg" value={range} onChange={(e) => setRange(Number(e.target.value))} className={inputCls}><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option></select></div>} />
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Runs" value={runs.length} note={`last ${range} days`} /><Stat label="Average run time" value={`${avg} ms`} note="demo runs are fast" />
+          <Stat label="Runs" value={runs.length} note={`last ${range} days`} /><Stat label="Average demo run time" value={demoRuns.length ? `${mean(demoRuns)} ms` : "n/a"} note={liveRuns.length ? `live runs: ${(mean(liveRuns) / 1000).toFixed(1)} s average` : "no live runs in range"} />
           <Stat label="Reviews approved" value={reviews} note="human sign-offs" /><Stat label="Busiest day" value={peak ? String(peak[0]) : "n/a"} note={peak ? `${peak[1]} runs` : ""} />
         </div>
-        <Fig title="Is research volume growing?" takeaway={`${runs.length} runs over ${range} days; weekends are quiet.`} rows={days} type="area" x="day" y="runs" />
+        <Fig title="Is research volume growing?" takeaway={`${runs.length} runs over ${range} days. ${weekSplit(runs.map((a) => a.at), range, Date.now())}`} rows={days} type="area" x="day" y="runs" />
         <div className="grid gap-4 md:grid-cols-2">
           <Fig title="Who runs the most research?" takeaway={byPerson[0] ? `${byPerson[0][0]} leads with ${byPerson[0][1]} runs.` : "No runs yet."} rows={byPerson} type="bar" x="person" y="runs" />
           <Fig title="Which engine did the work?" takeaway="Share of runs on the demo engine vs a live model with your own key." rows={byEngine} type="bar" x="engine" y="runs" />
