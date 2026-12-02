@@ -28,7 +28,7 @@ export function SharePage() {
         <div className="mt-6">
           {state === undefined && <Skeleton className="h-64 w-full" />}
           {state === null && <ErrorBox>This share link is empty or damaged. Ask the sender to copy it again.</ErrorBox>}
-          {state && <ReportView run={state.run} sources={state.brief.sources} decisions={{}} setDecision={() => {}} />}
+          {state && <ReportView run={state.run} sources={state.brief.sources} decisions={{}} readOnly />}
         </div>
       </main>
     </>

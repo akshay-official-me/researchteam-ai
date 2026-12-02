@@ -68,7 +68,9 @@ h1, h2, .font-display { font-family: var(--font-display); letter-spacing: -0.01e
 .pulse-dot { animation: pulse 900ms ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .draw { stroke-dashoffset: 0; } }
+.print-only { display: none; }
 @media print {
+  .print-only { display: block !important; }
   .no-print, header, footer, a[href="#main"] { display: none !important; }
   body { background: #fff; color: #000; }
   main { padding: 0 !important; max-width: none !important; }

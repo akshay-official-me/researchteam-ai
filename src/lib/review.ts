@@ -24,3 +24,14 @@ export function pendingClaims(report: Report, verdicts: Verdict[], decisions: De
     })
     .map((c) => c.id);
 }
+
+/** Counts for the printed review summary. */
+export function reviewSummary(run: { report: Report; verdicts: Verdict[] }, decisions: Decisions, sources: Source[]) {
+  let included = 0, unverified = 0, removed = 0;
+  for (const c of allClaims(run.report)) {
+    if (decisions[c.id]?.action === "remove") { removed++; continue; }
+    included++;
+    if (effective(c, run.verdicts.find((v) => v.claimId === c.id), decisions[c.id], sources).verdict.status !== "supported") unverified++;
+  }
+  return { included, unverified, removed };
+}
