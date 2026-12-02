@@ -1,5 +1,15 @@
 # QA: researchteam-ai
 
+## N1/N2 re-check on live, 2026-12-02, commit 654e384: **PASS**
+Tester: QA Engineer 2. Site: https://researchteam-ai.pages.dev. No app code changed.
+
+- **Live = 654e384:** 68 of 71 files of a fresh build match (build ID masked); the other 3 are build-ID-named manifests.
+- **N1 fixed:** an edited, still-unsupported claim keeps its text and "edited by reviewer" through Keep, Remove, Keep, Remove. Kept: it exports in Markdown with the edit and prints as UNVERIFIED (unsupported); the original text does not return. Removed: neither text exports and the claim does not print; counted as 1 removed.
+- **N2 fixed:** after reload (tick box empty) an approved dossier prints "Reviewed and approved by Dana Reviewer", with the same counts and labels (`docs/design-review/qa-v2c-print-reload.png`). It also holds after navigating away and back, and after typing another name without ticking (saved approver stays).
+- **No false approval:** changing a decision after approval prints "Draft, not approved", also after reload; a re-run does the same.
+- **Gates:** clean clone lint, tsc, 28 unit tests, build, `npm audit` 0. Repo e2e on live: 32 passed, 4 skipped (axe in Firefox). Own script in Chromium and Firefox: all of the above, no page errors.
+- **Not verified:** physical printer or browser print dialog (print media emulation and PDF only), WebKit/Safari, real devices, live provider keys. 360px light/dark covered only by the repo e2e (no layout code changed).
+
 ## v2 re-test on live, 2026-12-02, commit 23495f8: **PASS (D1–D12 fixed; 2 minor non-blocking notes)**
 Tester: QA Engineer 2. Site: https://researchteam-ai.pages.dev. No app code changed.
 

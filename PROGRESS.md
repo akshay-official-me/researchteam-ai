@@ -6,4 +6,4 @@ Gates: lint, tsc, 27 unit, build, e2e 30 passed 4 skipped (run with NODE_ENV uns
 Known: live BYOK untested with real keys; axe skipped in Firefox; WebKit unavailable; team/billing/API/integrations simulated; demo engine extractive; share link carries brief only.
 Deploy: npm run build && wrangler pages deploy out --project-name researchteam-ai
 QA minor notes N1, N2 fixed (2 Dec): edit survives keep/remove; approved dossier prints as approved after reload. Gates: lint, tsc, 28 unit, build, e2e 32 passed 4 skipped.
-Next: nothing open; v2 QA PASS at 23495f8.
+Next: nothing open; QA PASS at 654e384 (N1, N2 verified fixed on live).
