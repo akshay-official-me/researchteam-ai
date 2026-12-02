@@ -1,5 +1,44 @@
 # QA: researchteam-ai
 
+## v2 verdict on live, 2026-12-02, commit e151e73: **FAIL (2 blockers, 10 other defects)**
+Tester: QA Engineer 2. Site: https://researchteam-ai.pages.dev. Against PRODUCT-UPGRADE.md + DESIGN-BAR.md. Line numbers refer to e151e73. No app code changed.
+
+**Live = e151e73:** fresh build compared file by file: 68 of 71 non-RSC-text files match (HTML compared with the build ID masked). The other 3 are build-ID-named manifests, so their paths differ per build.
+
+### Blockers
+- **D1. Print / Save as PDF drops every UNVERIFIED label.** Steps: load sample, run, "Edit and re-check" the flagged claim to "Clients will save 99% of all time forever.", enter name, approve, Print. The PDF shows the claim as normal text with only a thin coloured edge: no UNVERIFIED/unsupported label, no "edited by reviewer", no reviewer name, date or review summary, and the page title reads "New research". Evidence: `docs/design-review/qa-v2-D1-print.png`; the Markdown export of the same report does label it. Cause: the badge row is `print:hidden` (`components/report-view.tsx:48` area). Fix: print a text label "UNVERIFIED (status): reason" and "edited by reviewer" on every non-supported claim; add a print-only header with title, reviewer, date and counts; hide the app page header in print; add an e2e test under `emulateMedia({media:"print"})`.
+- **D2. The read-only share page shows review buttons that do nothing.** Open a copied share link: "Keep, mark unverified", "Remove", "Edit and re-check" are shown; clicking Remove changes nothing (`components/pages/share-page.tsx:31`, `setDecision={() => {}}`). Evidence: `qa-v2-D2-share.png`. Fix: add a `readOnly` prop to ReportView that hides the decision buttons and the edit form; test it.
+
+### Other defects (fix before PASS)
+- **D3. Claims that are not true.** (a) Settings lists "⌘/Ctrl Enter: Run the research team" (`settings-page.tsx:9`); there is no handler, and pressing it does nothing: implement it or remove the row. (b) Landing says analytics show "review turnaround" (`landing.tsx:14`); Analytics has none. "compare runs" (`landing.tsx:13`): only a flat run list exists. (c) Analytics says "weekends are quiet" (`analytics-page.tsx:46`, hard-coded); the seeded data had Sat 14 and Sun 10 runs against Wed 4. Compute the sentence or drop it.
+- **D4. Copy left over from InsightBoard.** Audit log downloads as `insightboard-audit-log.csv` (`activity-page.tsx:17`); landing heading "A full analytics workspace, not a chat box" (`landing.tsx:64`). Fix: `researchteam-audit-log.csv` and a research heading.
+- **D5. Email sign-in says "Admin" but gets no admin rights.** Sign in as sam.lee@acme.example: header shows Admin, Team has no Invite, role or remove controls, and Sam is not in the member list (`signin-page.tsx:24`, `team-page.tsx:17-18`). Fix: add the signed-in user to members, or derive `canEdit` from the session role.
+- **D6. Cancelling a re-run hides the saved report.** Open `?id=seed2`, "Run again", Cancel: summary, report and export gate disappear until reload (`workbench.tsx:68` clears run and decisions before the new run succeeds). Fix: keep or restore the previous run and decisions on cancel or error; add a test.
+- **D7. 360px Library is squeezed.** Titles wrap in a column about 110px wide, 5 to 6 lines each (`qa-v2-360-light-3-library.png`; `library-page.tsx:47` area). Fix: below `sm`, move the status badge under the title.
+- **D8. 360px menu and sign out.** The menu says `aria-modal` but focus leaves it on the 11th Tab, after which Escape no longer closes it (`shell.tsx:151` area); axe `aria-allowed-role` on that `aside`. There is no Sign out button below 640px (only inside ⌘K). Fix: use the Modal's focus trap and document-level Escape on a `div role="dialog"`; add Sign out to the menu.
+- **D9. Bulk actions hit hidden rows.** Select a dossier, search "zzzz" (0 shown): "1 selected" and Delete stays enabled (`library-page.tsx`, `remove`, `tagSel`, `exportSel`). Fix: act only on selected AND shown, or say "n hidden selected" and confirm.
+- **D10. Dead-ends in data.** (a) `localStorage["rt.dossiers.v1"]="{}"` gives "This page couldn't load" on every workspace page with no reset (`dossiers.ts:45`). Validate it is an array, else re-seed. (b) Dossier pages show breadcrumb and tab title "Workspace" (`nav.ts:21`): show "Library / dossier title". (c) "Get set up" has "Invite a teammate" already ticked on a new workspace because 5 members are seeded (`overview-page.tsx`).
+- **D11. Analytics and audit accuracy.** "Average run time 3121 ms, demo runs are fast" mixes seeded 14s live runs with demo runs, and new demo runs include the 1.8s display pacing. Copy and Print approve a dossier but log no "review" event, so "Reviews approved" counts Download only (`workbench.tsx`, `download` vs `copy`/print).
+- **D12. Docs.** README "Limits" still says nothing persists except a "guide dismissed" flag (false in v2). `research/COMPETITORS.md` lacks the per-product onboarding, UI pattern, praise/complaint notes and links PRODUCT-UPGRADE step 1 asks for; Perplexity, Consensus, SciSpace stay unverified (honestly labelled).
+
+### What passed
+- Clean clone: `npm ci`, lint, tsc, 24 unit tests, build, `npm audit` 0. Repo e2e against live: 20 passed, 4 skipped (axe in Firefox), Chromium + Firefox.
+- All pages clicked: landing, one-click and email sign-in, 3-step onboarding, 10 workspace pages, dossier, share, 404, ⌘K, notifications, reset demo. Signed-out redirect works.
+- Core flow: run, cancel, retry, edit-and-rerun (logged in history). Export locked until decisions + name (2+ chars) + tick. Markdown download and copy correct, with labels. Decisions, tags, roles, dossiers persist across reload. Library search, status filter, sort, tag, delete + undo, CSV (formula prefix in code).
+- Security: CSP, XFO DENY, nosniff, referrer and permissions policy on 3 of 3 requests (CSP allows inline scripts); `/.env`, `/.git/config` 404; no key patterns in git history; HTML/script payloads in topic, source, claim, tag, workspace name and crafted share links did not execute; damaged share links show an error; BYOK key (stubbed 401) not in storage, cookies or URL; created demo API key not stored in full; no external requests in demo mode other than the stubbed provider call in the BYOK test.
+- 360 and 1280, light and dark: no sideways scroll found; axe clean on onboarding, palette, notifications, invite, results and edit states (repo e2e covers all pages + 44px). Newsreader/IBM Plex load; reduced motion leaves no running animation. No page errors apart from the forced D10a case.
+
+### Design review: no generic AI look: **PASS** (D1, D4, D7 still block shipping)
+Own identity: Newsreader + IBM Plex, warm paper / deep navy, brass and vermilion, custom glyphs; both themes designed; specific fictional sample data; empty states present. Weak spots: 360 Library (D7), copied heading (D4), analytics y-axis ticks like 3.5 runs.
+Screenshots: `docs/design-review/qa-v2-{1280,360}-{light,dark}-{1-overview,2b-review,3-library}.png`.
+
+### Not verified
+Live BYOK with a real OpenAI, Anthropic or Gemini key; WebKit/Safari and real devices; Firefox beyond the repo e2e; an actual printer/PDF dialog (print checked by media emulation); screen readers; Lighthouse.
+
+---
+
+# Earlier rounds (v1)
+
 ## Round 1 on live, 2026-12-01, commit 4d23c0e: **FAIL (one small fix, then PASS)**
 Tester: QA & Security Engineer. Site: https://researchteam-ai.pages.dev. Clean clone, `npm ci`.
 
