@@ -66,8 +66,8 @@ export function ReportView({ run, sources, decisions, setDecision, readOnly = fa
                   </details>
                   {!readOnly && flagged && editing !== c.id && (
                     <div className="mt-1 flex flex-wrap gap-2 print:hidden">
-                      <Button variant="outline" aria-pressed={d?.action === "keep"} onClick={() => decide(c.id, { action: "keep" })} className="min-h-11">Keep, mark unverified</Button>
-                      <Button variant="outline" aria-pressed={d?.action === "remove"} onClick={() => decide(c.id, { action: "remove" })} className="min-h-11">Remove</Button>
+                      <Button variant="outline" aria-pressed={d?.action === "keep"} onClick={() => decide(c.id, { action: "keep", text: d?.text })} className="min-h-11">Keep, mark unverified</Button>
+                      <Button variant="outline" aria-pressed={d?.action === "remove"} onClick={() => decide(c.id, { action: "remove", text: d?.text })} className="min-h-11">Remove</Button>
                       <Button variant="outline" onClick={() => { setEditing(c.id); setDraft(e.claim.text); }} className="min-h-11">Edit and re-check</Button>
                       {d && <Button variant="ghost" onClick={() => decide(c.id, null)} className="min-h-11">Undo decision</Button>}
                     </div>

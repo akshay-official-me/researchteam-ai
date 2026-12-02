@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isDossierList } from "../src/lib/dossiers";
 import { joinByEmail } from "../src/lib/members";
 import { weekSplit } from "../src/lib/stats";
+import { effective } from "../src/lib/review";
 
 describe("QA v2 fixes", () => {
   it("rejects damaged saved dossiers", () => {
@@ -18,5 +19,15 @@ describe("QA v2 fixes", () => {
   it("computes weekday and weekend averages from timestamps", () => {
     const sat = Date.UTC(2026, 10, 28, 12);
     expect(weekSplit([sat, sat], 7, Date.UTC(2026, 11, 2, 12))).toBe("Weekdays average 0.0 runs a day, weekend days 1.0.");
+  });
+});
+
+describe("QA v2 minor notes", () => {
+  it("keeps a reviewer's edit when the claim is then kept as unverified", () => {
+    const claim = { id: "c1", text: "Original claim about pilots.", cites: ["S1"], kind: "finding" as const };
+    const sources = [{ id: "S1", title: "Note", text: "A pilot cut sick days by 12% in one team." }];
+    const e = effective(claim, undefined, { action: "keep", text: "Pilots save 99% of all time." }, sources);
+    expect(e).toMatchObject({ edited: true, claim: { text: "Pilots save 99% of all time." } });
+    expect(e.verdict.status).not.toBe("supported");
   });
 });

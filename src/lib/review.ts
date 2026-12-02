@@ -8,7 +8,7 @@ export const allClaims = (r: Report): Claim[] => r.sections.flatMap((s) => s.cla
 
 /** Claim as it will be exported (reviewer edits applied) with its current verdict. */
 export function effective(claim: Claim, verdict: Verdict | undefined, d: Decision | undefined, sources: Source[]) {
-  if (d?.action === "edit" && d.text?.trim()) {
+  if (d?.text?.trim()) { // a later keep or remove carries the reviewer's edit along
     const c = { ...claim, text: d.text.trim().slice(0, 600) };
     return { claim: c, verdict: verifyClaim(c, sources), edited: true };
   }
