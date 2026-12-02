@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/cn";
 import { Glyph } from "./glyph";
 import { Button } from "./ui";
 
 export function PageHeader({ title, lede, actions }: { title: string; lede?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="no-print mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
         {lede && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{lede}</p>}
@@ -49,26 +49,34 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
 }
 export const inputCls = "min-h-11 min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm";
 
-/** Accessible modal: focus moves in, Escape and the backdrop close it, Tab stays inside. */
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
+/** Dialog focus: moves in on open, Tab stays inside, Escape closes, focus returns to the opener. */
+export function useDialogFocus(ref: RefObject<HTMLDivElement | null>, open: boolean, onClose: () => void) {
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
     el?.querySelector<HTMLElement>("[data-autofocus], input, button, select, textarea")?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Escape") { e.stopPropagation(); close.current(); }
       if (e.key === "Tab" && el) {
         const f = [...el.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter((x) => x.offsetParent !== null);
         if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        if (!el.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     };
     document.addEventListener("keydown", key, true);
     return () => { document.removeEventListener("keydown", key, true); prev?.focus?.(); };
-  }, [open, onClose]);
+  }, [open, ref]);
+}
+
+/** Accessible modal: focus moves in, Escape and the backdrop close it, Tab stays inside. */
+export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDialogFocus(ref, open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>

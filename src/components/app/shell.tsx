@@ -1,13 +1,14 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- client-only demo state: time reads and effect-driven resets are intentional (static export, no SSR data) */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/kit/icons";
 import { Glyph } from "@/components/kit/glyph";
 import { ThemeToggle } from "@/components/kit/theme-toggle";
 import { Button } from "@/components/kit/ui";
-import { Modal, Skeleton, ago } from "@/components/kit/primitives";
+import { Modal, Skeleton, ago, useDialogFocus } from "@/components/kit/primitives";
+import { CrumbContext } from "./crumb";
 import { pendingOf } from "@/lib/dossiers";
 import { useWorkspace } from "@/lib/workspace";
 import { CommandPalette } from "./palette";
@@ -129,13 +130,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const [cmd, setCmd] = useState(false);
   const here = labelFor(path);
+  const [crumb, setCrumb] = useState("");
+  const inDossier = path.startsWith("/app/dossier");
+  const label = inDossier ? crumb || "Dossier" : here?.label ?? "Workspace";
+  const menu = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setDrawer(false), []);
+  useDialogFocus(menu, drawer, closeMenu);
   useEffect(() => { if (w.ready && !w.session) r.replace("/signin/"); }, [w.ready, w.session, r]);
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setCmd((c) => !c); } };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
-  useEffect(() => { document.title = `${here?.label ?? "Workspace"} · ResearchTeam AI`; }, [here]);
+  useEffect(() => {
+    // Next can mount its static <title> after this effect, so re-assert ours whenever the head changes.
+    const t = `${inDossier ? `Library / ${label}` : label} · ResearchTeam AI`;
+    const set = () => { if (document.title !== t) document.title = t; };
+    set(); const o = new MutationObserver(set); o.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => o.disconnect();
+  }, [label, inDossier, w.ready]);
   if (!w.ready || !w.session) return <div className="mx-auto max-w-5xl space-y-4 p-6" role="status" aria-label="Loading workspace"><Skeleton className="h-10 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div>;
   const brand = (
     <Link href="/app/" className="flex min-h-11 items-center gap-2.5 px-3"><Logo /><span className="font-display text-lg font-semibold leading-none tracking-tight">ResearchTeam</span></Link>
@@ -151,10 +164,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       {drawer && (
         <div className="app-chrome fixed inset-0 z-50 lg:hidden" onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(false); }}>
           <div className="absolute inset-0 bg-foreground/40" aria-hidden="true" />
-          <aside role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-72 max-w-[85vw] flex-col border-r-2 border-foreground/80 bg-card" onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
-            <div className="flex items-center justify-between border-b border-border py-3 pr-2">{brand}<button aria-label="Close menu" data-autofocus autoFocus onClick={() => setDrawer(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center"><Glyph name="close" /></button></div>
-            <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav onNavigate={() => setDrawer(false)} /></div>
-          </aside>
+          <div ref={menu} role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-72 max-w-[85vw] flex-col border-r-2 border-foreground/80 bg-card">
+            <div className="flex items-center justify-between border-b border-border py-3 pr-2">{brand}<button aria-label="Close menu" data-autofocus onClick={() => setDrawer(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center"><Glyph name="close" /></button></div>
+            <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav onNavigate={closeMenu} /></div>
+            <div className="flex items-center justify-between gap-2 border-t border-border p-3 text-xs sm:hidden">
+              <span className="min-w-0 truncate"><span className="block font-medium">{w.session.name}</span><span className="text-muted-foreground">{w.session.role}</span></span>
+              <Button variant="outline" onClick={() => { w.signOut(); r.push("/"); }} className="min-h-11"><Glyph name="out" size={16} />Sign out</Button>
+            </div>
+          </div>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -163,7 +180,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5 truncate">
             <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="inline-flex min-h-11 items-center hover:underline">{w.prefs.workspace}</Link></li>
             <li aria-hidden="true" className="hidden text-muted-foreground sm:block">/</li>
-            <li aria-current="page" className="truncate font-medium">{here?.label ?? "Workspace"}</li></ol></nav>
+            {inDossier && <><li className="shrink-0"><Link href="/app/library/" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Library</Link></li><li aria-hidden="true" className="text-muted-foreground">/</li></>}
+            <li aria-current="page" className="min-w-0 truncate font-medium">{label}</li></ol></nav>
           <button onClick={() => setCmd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
             <Glyph name="search" /><span className="hidden sm:inline">Search or jump to…</span><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd></button>
           <Bell />
@@ -174,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button aria-label="Sign out" onClick={() => { w.signOut(); r.push("/"); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-muted"><Glyph name="out" /></button>
           </div>
         </header>
-        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
+        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8"><CrumbContext.Provider value={setCrumb}>{children}</CrumbContext.Provider></main>
         <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />
