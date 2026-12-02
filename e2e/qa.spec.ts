@@ -102,3 +102,31 @@ test("Ctrl+Enter runs; new email joins as Admin; hidden rows are not bulk-delete
   await menu.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("keeping an edited claim keeps the edit; an approved dossier still prints as approved after reload", async ({ page }) => {
+  await signIn(page);
+  await runSample(page);
+  const report = page.locator("#report");
+  await report.getByRole("button", { name: "Edit and re-check" }).first().click();
+  await report.getByRole("textbox").fill("Clients will save 99% of all time forever.");
+  await report.getByRole("button", { name: "Save and re-check" }).click();
+  const edited = report.locator("li", { hasText: "99% of all time" });
+  await edited.getByRole("button", { name: "Keep, mark unverified" }).click();
+  await expect(edited.getByText("Decision: kept, marked unverified")).toBeVisible();
+  const open = report.locator("li", { has: page.getByRole("button", { name: "Keep, mark unverified" }) }).filter({ hasNot: page.getByRole("button", { name: "Undo decision" }) });
+  while (await open.count()) await open.first().getByRole("button", { name: "Keep, mark unverified" }).click();
+  await page.getByLabel("Reviewed by").fill("Dana Reviewer");
+  await page.getByLabel(/I have reviewed this report/).check();
+  await page.getByRole("button", { name: "Download Markdown" }).click();
+  await page.reload();
+  await expect(edited).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel(/I have reviewed this report/)).not.toBeChecked();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("print-header")).toContainText("Reviewed and approved by Dana Reviewer");
+  await expect(edited.getByText(/edited by reviewer/).filter({ visible: true })).toBeVisible();
+  // changing a decision withdraws the approval
+  await page.emulateMedia({ media: "screen" });
+  await edited.getByRole("button", { name: "Undo decision" }).click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("print-header")).toContainText("Draft, not approved");
+});

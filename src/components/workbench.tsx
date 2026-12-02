@@ -103,6 +103,8 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
 
   const pending = useMemo(() => (run ? pendingClaims(run.report, run.verdicts, decisions, runSources) : []), [run, decisions, runSources]);
   const canExport = !!run && pending.length === 0 && reviewer.trim().length >= 2 && confirmed;
+  // After a reload the tick box is empty, but a dossier saved as approved still prints as approved.
+  const savedApproval = !!run && pending.length === 0 && current?.status === "approved" && current.reviewer.trim() ? current.reviewer : "";
   const setDecision = (cid: string, d: Decision | null) => {
     setConfirmed(false);
     setDecisions((p) => { const n = { ...p }; if (d) n[cid] = d; else delete n[cid]; if (id) w.patchDossier(id, { decisions: n, status: "in review" }); return n; });
@@ -181,7 +183,7 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
               </section>
               <h2 className="no-print font-display text-xl font-semibold">Review the report</h2>
               <p className="no-print text-sm text-muted-foreground">{pending.length === 0 ? "Every flagged claim has a decision." : `${pending.length} flagged claim${pending.length > 1 ? "s need" : " needs"} your decision (keep as unverified, remove, or edit).`}</p>
-              <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} reviewer={reviewer} approved={canExport} />
+              <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} reviewer={canExport ? reviewer : savedApproval} approved={canExport || !!savedApproval} />
               <section aria-labelledby="exp-h" className="no-print space-y-3 rounded-lg border border-border bg-card p-4">
                 <h2 id="exp-h" className="font-display text-xl font-semibold">Approve and export</h2>
                 <label htmlFor="reviewer" className="block text-sm font-medium">Reviewed by</label>
