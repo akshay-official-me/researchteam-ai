@@ -27,7 +27,7 @@ export function AnalyticsPage() {
   const w = useWorkspace();
   const [range, setRange] = useState(30);
   const runs = useMemo(() => w.activity.filter((a) => a.kind === "run" && a.at > Date.now() - range * 864e5), [w.activity, range]);
-  const days = useMemo(() => { const m = group(runs, (a) => day(a.at)); const out: unknown[][] = []; for (let i = range - 1; i >= 0; i--) { const d = day(Date.now() - i * 864e5); out.push([d.slice(5), m.get(d) ?? 0]); } return out; }, [runs, range]);
+  const days = useMemo(() => { const m = group(runs, (a) => day(a.at)); const out: unknown[][] = []; for (let i = range - 1; i >= 0; i--) { const d = day(Date.now() - i * 864e5); out.push([new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), m.get(d) ?? 0]); } return out; }, [runs, range]);
   const byPerson = top(group(runs, (a) => a.actor.split(" ")[0]));
   const byEngine = top(group(runs, (a) => (a.source === "live" ? "Live (own key)" : "Demo engine")));
   const status = top(group(w.dossiers, (d) => d.status));

@@ -5,6 +5,9 @@ import { effective, reviewSummary, type Decision, type Decisions } from "@/lib/r
 import { Button } from "@/components/kit/ui";
 import { cn } from "@/lib/cn";
 
+/** Evidence arrives as `S1: "quote"`; the margin already names the source, so only the quote is printed. */
+const quote = (e: string) => e.replace(/^S\d+:\s*/, "").replace(/^"+|"+$/g, "");
+
 const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 const BADGE = {
@@ -23,47 +26,38 @@ export function ReportView({ run, sources, decisions, setDecision, readOnly = fa
   const decide = (id: string, d: Decision | null) => setDecision?.(id, d);
   const sum = reviewSummary(run, decisions, sources);
   return (
-    <article id="report" aria-labelledby="report-h" className="rise rounded-lg border border-border bg-card p-5 sm:p-6 print:border-0 print:p-0">
+    <article id="report" aria-labelledby="report-h" className="rise border border-border bg-card px-4 py-6 shadow-sm sm:px-8 sm:py-9 print:border-0 print:p-0 print:shadow-none">
       <div className="print-only mb-3 border-b border-black pb-2 text-xs" data-testid="print-header">
         <p className="font-semibold">ResearchTeam AI · {readOnly ? "Shared brief, not human-reviewed" : approved ? `Reviewed and approved by ${reviewer.trim()}` : "Draft, not approved"}</p>
         <p>Printed {today()} · {sum.included} claims included, {sum.unverified} marked unverified, {sum.removed} removed by the reviewer · {run.engine === "demo" ? "Demo engine (rule-based, no LLM)" : `Live model (${run.model ?? "user model"})`}</p>
       </div>
       <p className="eyebrow">Research brief</p>
-      <h2 id="report-h" className="mt-1 text-2xl font-semibold leading-snug">{run.report.title}</h2>
-      <p className="mt-1 text-xs text-muted-foreground print:hidden">
+      <h2 id="report-h" className="mt-2 max-w-3xl text-2xl font-semibold leading-tight [text-wrap:balance] sm:text-4xl">{run.report.title}</h2>
+      <p className="masthead-rule mt-2 pb-4 text-xs text-muted-foreground print:hidden">
         {run.engine === "demo" ? "Demo engine: quotes found in your sources, checked by rules. No LLM wrote this." : `Written by your model (${run.model}); every claim re-checked against your sources.`}
       </p>
       {run.report.sections.map((sec) => (
-        <section key={sec.heading} className="mt-5" aria-label={sec.heading}>
-          <h3 className="font-display border-b border-border pb-1 text-lg font-semibold">{sec.heading}</h3>
-          <ul className="mt-2 space-y-3">
+        <section key={sec.heading} className="mt-7" aria-label={sec.heading}>
+          <h3 className="kicker border-b border-border pb-2">{sec.heading}</h3>
+          <ul className="divide-y divide-border">
             {sec.claims.map((c) => {
               const d = decisions[c.id];
               const e = effective(c, run.verdicts.find((v) => v.claimId === c.id), d, sources);
               const flagged = e.verdict.status !== "supported";
               const removed = d?.action === "remove";
               return (
-                <li key={c.id} className={cn("rounded-lg border border-border p-3", removed && "print:hidden", flagged && !removed && "border-l-4 border-l-accent")}>
-                  <p className={cn("text-sm leading-relaxed", removed && "text-muted-foreground line-through")}>
+                <li key={c.id} id={`claim-${c.id}`} className={cn("claim grid grid-cols-[minmax(0,1fr)] gap-x-8 py-4 pl-3 xl:grid-cols-[minmax(0,1fr)_15rem] print:block", removed && "print:hidden", flagged && !removed && "claim-flagged")}>
+                  <div className="min-w-0">
+                  <p className={cn("max-w-[62ch] font-display text-lg leading-relaxed [overflow-wrap:anywhere]", removed && "text-muted-foreground line-through")}>
                     {e.claim.text}{" "}
-                    {e.claim.cites.map((id) => <abbr key={id} title={title(id)} className="mr-1 whitespace-nowrap rounded bg-muted px-1 font-mono text-[11px] font-medium no-underline">[{id}]</abbr>)}
-                    {e.claim.kind === "hypothesis" && <span className="text-xs text-muted-foreground"> (your hypothesis)</span>}
+                    {e.claim.cites.map((id) => <abbr key={id} title={title(id)} className="mr-1 whitespace-nowrap align-super font-mono text-[11px] font-medium text-primary no-underline">[{id}]</abbr>)}
+                    {e.claim.kind === "hypothesis" && <span className="font-sans text-xs text-muted-foreground"> (your hypothesis)</span>}
                   </p>
                   {(flagged || e.edited) && !removed && (
                     <p className="print-only mt-1 text-xs font-semibold">
                       {flagged && `UNVERIFIED (${e.verdict.status}): ${e.verdict.reason}`}{flagged && e.edited && " · "}{e.edited && "edited by reviewer"}
                     </p>
                   )}
-                  <div className="mt-2 flex flex-wrap items-center gap-2 print:hidden">
-                    <span className={cn("badge", BADGE[e.verdict.status][1])}>{BADGE[e.verdict.status][0]}</span>
-                    {e.edited && <span className="text-xs text-muted-foreground">edited by reviewer</span>}
-                    {d && <span className="text-xs font-medium">Decision: {d.action === "keep" ? "kept, marked unverified" : d.action === "remove" ? "removed" : "edited"}</span>}
-                  </div>
-                  <details className="mt-1 print:hidden">
-                    <summary className="min-h-11 cursor-pointer py-2 text-xs text-muted-foreground">Critic&apos;s reasoning</summary>
-                    <p className="text-xs">{e.verdict.reason}</p>
-                    {e.verdict.evidence && <p className="mt-1 break-words text-xs text-muted-foreground">Closest evidence: {e.verdict.evidence}</p>}
-                  </details>
                   {!readOnly && flagged && editing !== c.id && (
                     <div className="mt-1 flex flex-wrap gap-2 print:hidden">
                       <Button variant="outline" aria-pressed={d?.action === "keep"} onClick={() => decide(c.id, { action: "keep", text: d?.text })} className="min-h-11">Keep, mark unverified</Button>
@@ -82,6 +76,21 @@ export function ReportView({ run, sources, decisions, setDecision, readOnly = fa
                       </div>
                     </form>
                   )}
+                  </div>
+                  <aside aria-label={`Evidence for claim ${c.id}`} className="mt-2 min-w-0 border-border text-xs xl:mt-1 xl:border-l xl:pl-4 print:hidden">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={cn("badge", BADGE[e.verdict.status][1])}>{BADGE[e.verdict.status][0]}</span>
+                      {e.edited && <span className="text-muted-foreground">edited by reviewer</span>}
+                      {d && <span className="font-medium">Decision: {d.action === "keep" ? "kept, marked unverified" : d.action === "remove" ? "removed" : "edited"}</span>}
+                    </div>
+                    {e.claim.cites.length > 0 && <p className="mt-2 hidden text-muted-foreground xl:block">{e.claim.cites.map((id) => `[${id}] ${title(id)}`).join(" · ")}</p>}
+                    {e.verdict.evidence && <p className="mt-1.5 hidden font-display text-sm italic leading-snug text-muted-foreground [overflow-wrap:anywhere] xl:line-clamp-4">“{quote(e.verdict.evidence)}”</p>}
+                    <details>
+                      <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">Critic&apos;s reasoning</summary>
+                      <p>{e.verdict.reason}</p>
+                      {e.verdict.evidence && <p className="mt-1 break-words text-muted-foreground xl:hidden">Closest evidence: {e.verdict.evidence}</p>}
+                    </details>
+                  </aside>
                 </li>
               );
             })}

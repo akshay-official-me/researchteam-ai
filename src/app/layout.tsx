@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono, Newsreader } from "next/font/google";
+import { Libre_Franklin, Spline_Sans_Mono, Newsreader } from "next/font/google";
 import { AISettingsProvider } from "@/lib/ai-settings";
 import { WorkspaceProvider } from "@/lib/workspace";
 import { themeInitScript } from "@/components/kit/theme-toggle";
 import "./globals.css";
 
-const sans = IBM_Plex_Sans({ variable: "--font-sans-src", subsets: ["latin"], weight: ["400", "500", "600"] });
-const mono = IBM_Plex_Mono({ variable: "--font-mono-src", subsets: ["latin"], weight: ["400", "500"] });
+const sans = Libre_Franklin({ variable: "--font-sans-src", subsets: ["latin"] });
+const mono = Spline_Sans_Mono({ variable: "--font-mono-src", subsets: ["latin"] });
 const display = Newsreader({ variable: "--font-display-src", subsets: ["latin"], style: ["normal", "italic"] });
 
 export const metadata: Metadata = {

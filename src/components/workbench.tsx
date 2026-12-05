@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AIModePanel } from "@/components/kit/ai-mode-panel";
-import { Button, Badge } from "@/components/kit/ui";
+import { Button } from "@/components/kit/ui";
 import { Glyph } from "@/components/kit/glyph";
 import { Streamed } from "@/components/app/stream";
 import { useAISettings } from "@/lib/ai-settings";
@@ -18,8 +18,8 @@ import { encodeShare, fromRun, SHARE_MAX } from "@/lib/dossiers";
 import { useWorkspace } from "@/lib/workspace";
 import type { RunResult, Source, Step } from "@/lib/types";
 import { BriefPanel } from "./brief-panel";
-import { FlowView } from "./flow-view";
 import { StepsView } from "./steps-view";
+import { EvidenceStrip } from "./evidence-strip";
 import { ReportView } from "./report-view";
 
 const PACE = 450;
@@ -41,6 +41,7 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
   const [reviewer, setReviewer] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [note, setNote] = useState("");
+  const [briefOpen, setBriefOpen] = useState(false);
   const [runSources, setRunSources] = useState<Source[]>([]);
   const [runBrief, setRunBrief] = useState("");
   const [id, setId] = useState<string | undefined>(dossierId);
@@ -66,7 +67,8 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
     const errs = validateBrief(brief);
     if (live && !ai.config) errs.push("Paste your API key in the AI mode panel, or switch to Demo mode.");
     setErrors(errs);
-    if (errs.length) return;
+    if (errs.length) { setBriefOpen(true); return; }
+    setBriefOpen(false);
     abort.current?.abort();
     const ac = new AbortController(); abort.current = ac;
     const prevSteps = run?.steps; // the saved report stays until the new run succeeds
@@ -134,77 +136,103 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
   const supported = run ? run.verdicts.filter((v) => v.status === "supported").length : 0;
   const pct = run && run.verdicts.length ? Math.round((supported / run.verdicts.length) * 100) : 0;
   const level = pct >= 80 ? "High" : pct >= 50 ? "Medium" : "Low";
-  const summary = run ? `${run.report.title}: ${run.verdicts.length} claims in ${run.report.sections.length} sections, ${supported} backed by your sources and ${run.verdicts.length - supported} flagged by the Critic.` : "";
+  const summary = run ? `${run.verdicts.length} claims in ${run.report.sections.length} sections, ${supported} backed by your sources and ${run.verdicts.length - supported} flagged by the Critic.` : "";
+
+  const briefForm = (
+    <div className="space-y-4">
+      <BriefPanel topic={topic} setTopic={setTopic} sources={sources} setSources={setSources} hyp={hyp} setHyp={setHyp} errors={errors} disabled={busy} />
+      <AIModePanel
+        demoText="Demo mode is a rule-based engine that runs in your browser: no LLM, no key, no cost. It finds and quotes passages in your sources and checks claims by matching terms and figures. It does not write new prose. Agent steps are paced so you can watch the handoffs."
+        liveText={`Live mode makes about ${callCount} model calls per run on your account (cost depends on source size).`} />
+    </div>
+  );
+  const actions = (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => start()} disabled={busy || needsKey} className="min-h-11" data-testid="run">{busy ? "Running…" : edited ? "Re-run with my edits" : run ? "Run again" : "Run the research team"}</Button>
+        {busy && <Button variant="outline" onClick={() => abort.current?.abort()} className="min-h-11">Cancel</Button>}
+        {!run && !busy && <Button variant="outline" onClick={loadSample} className="min-h-11">Load sample</Button>}
+        <Button variant="ghost" onClick={clearAll} disabled={busy} className="min-h-11">Start over</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{needsKey ? "Enter your API key in the AI mode panel to run in live mode." : "Runs are saved to your Library in this browser and logged in Run history."}</p>
+    </div>
+  );
+  const progress = (
+    <>
+      {busy && <p role="status" className="no-print text-sm font-medium">The team is working…</p>}
+      {runErr && <div role="alert" className="no-print flex flex-wrap items-center gap-3 rounded border border-red-600 p-3 text-sm font-medium text-red-700 dark:text-red-300"><span className="min-w-0 flex-1">{runErr}</span><Button variant="outline" onClick={() => start()} data-testid="retry"><Glyph name="refresh" size={16} /> Retry</Button></div>}
+    </>
+  );
+  const status = <p role="status" aria-live="polite" className="no-print text-sm text-muted-foreground empty:sr-only">{note}</p>;
+
+  if (!run) return (
+    <div className="space-y-4">
+      {status}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="no-print space-y-4">{briefForm}{actions}</div>
+        <div id="results" className="space-y-4">
+          {progress}
+          {!steps && !runErr && (
+            <section className="no-print border-t-2 border-foreground pt-3" aria-label="Results placeholder">
+              <h2 className="font-display text-2xl font-semibold">No run yet</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Add a topic and at least one source, then run the team. Four agents hand the work on:</p>
+              <ol className="mt-4 border-l border-foreground/30 pl-4">{AGENTS.map((a) => (
+                <li key={a.id} className="relative pb-4 last:pb-0"><span aria-hidden="true" className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full border border-primary bg-card" /><span className="font-display text-lg font-semibold">{a.name}</span><span className="block text-sm text-muted-foreground">{a.role}</span></li>))}</ol>
+            </section>
+          )}
+          {steps && <section aria-labelledby="flow-h" className="no-print space-y-2"><h2 id="flow-h" className="font-display text-xl font-semibold">Team run</h2><StepsView steps={steps} counts={counts} /></section>}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-5">
-      <p role="status" aria-live="polite" className="no-print min-h-5 text-sm text-muted-foreground">{note}</p>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="no-print space-y-4">
-          <BriefPanel topic={topic} setTopic={setTopic} sources={sources} setSources={setSources} hyp={hyp} setHyp={setHyp} errors={errors} disabled={busy} />
-          <AIModePanel
-            demoText="Demo mode is a rule-based engine that runs in your browser: no LLM, no key, no cost. It finds and quotes passages in your sources and checks claims by matching terms and figures. It does not write new prose. Agent steps are paced so you can watch the handoffs."
-            liveText={`Live mode makes about ${callCount} model calls per run on your account (cost depends on source size).`} />
+    <div className="space-y-4">
+      {status}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] print:block">
+        <div id="results" className="min-w-0 space-y-4 lg:order-2">
+          <section className="no-print flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Run summary" data-testid="summary">
+            <span className={`stamp ${current?.status === "approved" ? "text-primary" : "text-signal"}`}>{current?.status ?? "in review"}</span>
+            <p className="text-sm font-medium">Confidence: {level} · {pct}% of claims supported</p>
+            <p className="text-xs text-muted-foreground">{run.engine === "live" ? `Live · ${run.model ?? "model"}` : "Demo engine"}</p>
+            <a href="#exp" className="ml-auto inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">{pending.length ? `${pending.length} claim${pending.length > 1 ? "s" : ""} to decide` : "Approve and export"}</a>
+            <div className="w-full"><EvidenceStrip run={run} sources={runSources} decisions={decisions} /></div>
+            <p className="w-full text-xs text-muted-foreground"><Streamed key={summary} text={summary} /> Confidence is a rule-based check, not a guarantee.</p>
+          </section>
+          {progress}
+          <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} reviewer={canExport ? reviewer : savedApproval} approved={canExport || !!savedApproval} />
+          <section id="exp" aria-labelledby="exp-h" className="no-print scroll-mt-24 space-y-3 border-t-2 border-foreground pt-4">
+            <h2 id="exp-h" className="font-display text-2xl font-semibold">Approve and export</h2>
+            <p className="text-sm text-muted-foreground">{pending.length === 0 ? "Every flagged claim has a decision." : `${pending.length} flagged claim${pending.length > 1 ? "s need" : " needs"} your decision (keep as unverified, remove, or edit).`}</p>
+            <div className="max-w-sm">
+              <label htmlFor="reviewer" className="block text-sm font-medium">Reviewed by</label>
+              <input id="reviewer" value={reviewer} onChange={(e) => { setReviewer(e.target.value.slice(0, 60)); setConfirmed(false); }} className="mt-1 min-h-11 w-full rounded-md border border-border bg-card px-3 py-2 text-sm" placeholder="Your name" autoComplete="name" />
+            </div>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={confirmed} disabled={pending.length > 0 || reviewer.trim().length < 2} onChange={(e) => setConfirmed(e.target.checked)} className="size-5 shrink-0" />
+              I have reviewed this report and approve it for export.
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={download} disabled={!canExport} aria-describedby="exp-hint" className="min-h-11">Download Markdown</Button>
+              <Button variant="outline" onClick={copy} disabled={!canExport} aria-describedby="exp-hint" className="min-h-11">Copy Markdown</Button>
+              <Button variant="outline" onClick={() => { approve("Printed"); window.print(); }} disabled={!canExport} aria-describedby="exp-hint" className="min-h-11">Print / save as PDF</Button>
+            </div>
+            <p id="exp-hint" className="text-xs text-muted-foreground">{canExport ? "Ready. Kept-but-unverified claims are labelled in the export." : "Export unlocks when every flagged claim has a decision, you enter your name and tick the approval box."}</p>
+          </section>
+        </div>
+        <section aria-labelledby="case-h" className="no-print min-w-0 space-y-4 lg:sticky lg:top-24 lg:order-1 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:border-border lg:pb-2 lg:pl-1 lg:pr-5">
+          <h2 id="case-h" className="kicker border-b border-foreground pb-2">Case file</h2>
+          {steps && <StepsView steps={steps} counts={counts} />}
+          {actions}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => start()} disabled={busy || needsKey} className="min-h-11" data-testid="run">{busy ? "Running…" : edited ? "Re-run with my edits" : run ? "Run again" : "Run the research team"}</Button>
-            {busy && <Button variant="outline" onClick={() => abort.current?.abort()} className="min-h-11">Cancel</Button>}
-            {!run && !busy && <Button variant="outline" onClick={loadSample} className="min-h-11">Load sample</Button>}
-            <Button variant="ghost" onClick={clearAll} disabled={busy} className="min-h-11">Start over</Button>
+            <Button variant="outline" onClick={share}><Glyph name="share" size={16} /> Copy share link</Button>
+            {current && <Link href="/app/library/" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm hover:bg-muted">Back to library</Link>}
           </div>
-          <p className="text-xs text-muted-foreground">{needsKey ? "Enter your API key above to run in live mode." : "Runs are saved to your Library in this browser. Edit the topic or sources, then re-run: each run is logged in Run history."}</p>
-        </div>
-        <div id="results" className="space-y-4">
-          {!steps && !runErr && (
-            <section className="no-print rounded-lg border border-border bg-card p-5" aria-label="Results placeholder">
-              <h2 className="font-display text-xl font-semibold">No run yet</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Add a topic and at least one source, then run the team. This is what you will get back:</p>
-              <ol className="mt-4 border-l border-border pl-4">{AGENTS.map((a, i) => (
-                <li key={a.id} className="relative pb-4 last:pb-0"><span aria-hidden="true" className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full border border-foreground/50 bg-card" /><span className="font-mono text-xs text-signal">{i + 1}</span> <span className="font-display font-semibold">{a.name}</span><span className="block text-sm text-muted-foreground">{a.role}</span></li>))}</ol>
-              {sources.length === 0 && <Button variant="outline" onClick={loadSample} className="mt-4 min-h-11">Fill in the sample brief</Button>}
-            </section>
-          )}
-          {busy && <p role="status" className="no-print text-sm font-medium">The team is working…</p>}
-          {runErr && <div role="alert" className="no-print flex flex-wrap items-center gap-3 rounded-lg border border-red-600 p-3 text-sm font-medium text-red-700 dark:text-red-300"><span className="min-w-0 flex-1">{runErr}</span><Button variant="outline" onClick={() => start()} data-testid="retry"><Glyph name="refresh" size={16} /> Retry</Button></div>}
-          {steps && (
-            <section aria-labelledby="flow-h" className="no-print space-y-3">
-              <h2 id="flow-h" className="font-display text-xl font-semibold">Team run</h2>
-              <FlowView steps={steps} counts={counts} />
-              <StepsView steps={steps} />
-            </section>
-          )}
-          {run && (
-            <>
-              <section className="no-print rounded-lg border border-border bg-card p-4" aria-label="Run summary" data-testid="summary">
-                <div className="flex flex-wrap items-center gap-2"><Badge>Confidence: {level} · {pct}% of claims supported</Badge><Badge>{run.engine === "live" ? `Live · ${run.model ?? "model"}` : "Demo engine"}</Badge>{current && <Badge>{current.status}</Badge>}</div>
-                <p className="mt-2 text-sm"><Streamed key={summary} text={summary} /></p>
-                <p className="mt-1 text-xs text-muted-foreground">Confidence is the share of claims whose wording and figures were found in your sources. It is a rule-based check, not a guarantee.</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={() => start()} disabled={busy}><Glyph name="refresh" size={16} /> Retry run</Button>
-                  <Button variant="outline" onClick={share}><Glyph name="share" size={16} /> Copy share link</Button>
-                  {current && <Link href="/app/library/" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm hover:bg-muted">Back to library</Link>}
-                </div>
-              </section>
-              <h2 className="no-print font-display text-xl font-semibold">Review the report</h2>
-              <p className="no-print text-sm text-muted-foreground">{pending.length === 0 ? "Every flagged claim has a decision." : `${pending.length} flagged claim${pending.length > 1 ? "s need" : " needs"} your decision (keep as unverified, remove, or edit).`}</p>
-              <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} reviewer={canExport ? reviewer : savedApproval} approved={canExport || !!savedApproval} />
-              <section aria-labelledby="exp-h" className="no-print space-y-3 rounded-lg border border-border bg-card p-4">
-                <h2 id="exp-h" className="font-display text-xl font-semibold">Approve and export</h2>
-                <label htmlFor="reviewer" className="block text-sm font-medium">Reviewed by</label>
-                <input id="reviewer" value={reviewer} onChange={(e) => { setReviewer(e.target.value.slice(0, 60)); setConfirmed(false); }} className="min-h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" placeholder="Your name" autoComplete="name" />
-                <label className="flex min-h-11 items-center gap-2 text-sm">
-                  <input type="checkbox" checked={confirmed} disabled={pending.length > 0 || reviewer.trim().length < 2} onChange={(e) => setConfirmed(e.target.checked)} className="size-5" />
-                  I have reviewed this report and approve it for export.
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={download} disabled={!canExport} aria-describedby="exp-hint" className="min-h-11">Download Markdown</Button>
-                  <Button variant="outline" onClick={copy} disabled={!canExport} aria-describedby="exp-hint" className="min-h-11">Copy Markdown</Button>
-                  <Button variant="outline" onClick={() => { approve("Printed"); window.print(); }} disabled={!canExport} aria-describedby="exp-hint" className="min-h-11">Print / save as PDF</Button>
-                </div>
-                <p id="exp-hint" className="text-xs text-muted-foreground">{canExport ? "Ready. Kept-but-unverified claims are labelled in the export." : "Export unlocks when every flagged claim has a decision, you enter your name and tick the approval box."}</p>
-              </section>
-            </>
-          )}
-        </div>
+          <details className="border-t border-border" open={briefOpen} onToggle={(e) => setBriefOpen((e.target as HTMLDetailsElement).open)}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Edit the brief · {sources.length} source{sources.length === 1 ? "" : "s"}</summary>
+            <div className="pt-2">{briefForm}</div>
+          </details>
+        </section>
       </div>
     </div>
   );

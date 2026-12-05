@@ -1,3 +1,17 @@
+# QA — researchteam-ai auto-deploy (2026-12-05) — **PASS**
+Reviewer: QA & Security Engineer · commit `75d8680` · live https://researchteam-ai.pages.dev
+
+| Check | Result |
+|---|---|
+| Action run | [push to main](https://github.com/akshay-official-me/researchteam-ai/actions/runs/47541632973): build + deploy succeeded, first attempt; 28 unit, 32 e2e (4 skipped) |
+| Live | 200; CSP (matches public/_headers), nosniff, X-Frame-Options, Referrer-Policy; home page identical to this run's deployment; all home-page scripts 200 |
+| Live smoke | demo → workspace with dossiers |
+| Security | PR runs get no secrets (deploy gated to push on main); token permission read-only; no secret patterns or .env files in history; npm audit 0 |
+
+Shared workflow findings: /data/portfolio/_qa/autodeploy-QA-2026-12-05.md
+
+---
+
 # QA: researchteam-ai
 
 ## N1/N2 re-check on live, 2026-12-02, commit 654e384: **PASS**

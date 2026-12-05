@@ -2,8 +2,8 @@ import type { GlyphName } from "@/components/kit/glyph";
 export type NavItem = { href: string; label: string; icon: GlyphName; blurb: string };
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Workspace", items: [
-    { href: "/app/", label: "Overview", icon: "home", blurb: "Your dossiers, reviews and next steps" },
-    { href: "/app/new/", label: "New research", icon: "ask", blurb: "Brief the agent team and run it" },
+    { href: "/app/", label: "Reading desk", icon: "home", blurb: "The report that needs you, evidence in the margin" },
+    { href: "/app/new/", label: "New brief", icon: "ask", blurb: "Brief the agent team and run it" },
     { href: "/app/library/", label: "Library", icon: "library", blurb: "Saved dossiers: search, filter, bulk" },
     { href: "/app/runs/", label: "Run history", icon: "clock", blurb: "Every run, engine and result" },
   ] },

@@ -92,7 +92,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 }
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: string; tone?: "up" | "down" }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border border-l-2 border-l-signal bg-background/40 p-3">
+    <div className="min-w-0 border-t border-foreground/60 pt-2">
       <p className="kicker">{label}</p>
       <p className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">{value}</p>
       {note && <p className={cn("mt-1.5 text-xs", tone === "down" ? "text-signal" : "text-muted-foreground")}>{note}</p>}

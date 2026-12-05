@@ -1,39 +1,39 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Identity: "dossier". Warm paper and ink navy, brass for emphasis, vermilion only for flags.
-   Dark mode is a designed night palette (ink-blue surfaces, brass primary), not an inversion. */
+/* Identity: "journal". White-grey paper, black ink, bottle green for action, crimson only for flags.
+   Navigation is a masthead; the report is the page and evidence sits in the margin. Dark mode is a designed reading-lamp palette. */
 :root {
-  --background: #f3efe6;
-  --foreground: #101a2c;
-  --muted: #e9e4d8;
-  --muted-foreground: #4f5a6e;
-  --card: #fbf9f4;
-  --border: #d6cfbe;
-  --primary: #1c3250;
-  --primary-foreground: #f8f5ec;
-  --accent: #b4491c;
-  --ring: #b4491c;
-  --signal: #b4491c; --rule: #101a2c; --chart-grid: #101a2c22; --chart-2: #1c3250;
-  --ok-bg: #dcebdd; --ok-fg: #17492c;
-  --warn-bg: #f3e3b8; --warn-fg: #5a410a;
-  --bad-bg: #f5d6cc; --bad-fg: #7d1f0c;
+  --background: #f4f5f1;
+  --foreground: #141714;
+  --muted: #e8ebe4;
+  --muted-foreground: #4d554f;
+  --card: #fefefb;
+  --border: #d3d8cf;
+  --primary: #14503f;
+  --primary-foreground: #f6faf6;
+  --accent: #a3173a;
+  --ring: #14503f;
+  --signal: #a3173a; --rule: #141714; --chart-grid: #14171422; --chart-2: #14503f;
+  --ok-bg: #dcecdf; --ok-fg: #134a2b;
+  --warn-bg: #f6e6b4; --warn-fg: #574006;
+  --bad-bg: #f8d9de; --bad-fg: #7c0f2a;
 }
 .dark {
-  --background: #0c121d;
-  --foreground: #e9e6dc;
-  --muted: #151d2d;
-  --muted-foreground: #a3adbf;
-  --card: #111928;
-  --border: #25314a;
-  --primary: #e5be78;
-  --primary-foreground: #0c121d;
-  --accent: #f08a5d;
-  --ring: #e5be78;
-  --signal: #f08a5d; --rule: #e5be78; --chart-grid: #e9e6dc22; --chart-2: #e5be78;
-  --ok-bg: #153626; --ok-fg: #a8e0bf;
-  --warn-bg: #3d3010; --warn-fg: #f1d68c;
-  --bad-bg: #4a1d14; --bad-fg: #ffc3b0;
+  --background: #0e1210;
+  --foreground: #e6ebe4;
+  --muted: #1a211d;
+  --muted-foreground: #a5b0a8;
+  --card: #141a17;
+  --border: #2b362f;
+  --primary: #8ed3b5;
+  --primary-foreground: #0b1410;
+  --accent: #ff93a9;
+  --ring: #8ed3b5;
+  --signal: #ff93a9; --rule: #8ed3b5; --chart-grid: #e6ebe422; --chart-2: #8ed3b5;
+  --ok-bg: #14382a; --ok-fg: #abe5c4;
+  --warn-bg: #3b3111; --warn-fg: #f0d98d;
+  --bad-bg: #4a1624; --bad-fg: #ffc1cd;
 }
 
 @theme inline {
@@ -91,5 +91,14 @@ body { --font-display: var(--font-display-src), Georgia, "Times New Roman", seri
 @keyframes blink { to { opacity: 0; } }
 @keyframes slidein { from { transform: translateX(-100%); } to { transform: none; } }
 .slide-in { animation: slidein 200ms cubic-bezier(.2,.7,.2,1) both; }
-.nav-link[aria-current="page"] { background: var(--muted); box-shadow: inset 3px 0 0 var(--signal); font-weight: 600; }
+.nav-link[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--primary); font-weight: 600; }
+html { scroll-behavior: smooth; }
+.grow-in { transform-origin: left; animation: grow 250ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: none; } }
+.hatch-warn { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 2px, var(--warn-bg) 2px 5px); }
+.claim { transition: background-color 220ms ease, box-shadow 220ms ease; scroll-margin-top: 7rem; }
+.claim:target { outline: 2px solid var(--ring); outline-offset: -2px; }
+.masthead-rule { border-bottom: 3px double var(--rule); }
+.claim-flagged { background: color-mix(in oklab, var(--bad-bg) 38%, transparent); box-shadow: inset 3px 0 0 var(--signal); }
+.stamp { display: inline-block; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px 8px; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
 @media print { .app-chrome { display: none !important; } .app-main { padding: 0 !important; } }

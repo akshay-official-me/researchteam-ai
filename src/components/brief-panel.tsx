@@ -45,8 +45,8 @@ export function BriefPanel({ topic, setTopic, sources, setSources, hyp, setHyp, 
   };
 
   return (
-    <section aria-labelledby="brief-h" className="space-y-4 rounded-lg border border-border bg-card p-4">
-      <h2 id="brief-h" className="text-xl font-semibold">1. Your brief</h2>
+    <section aria-labelledby="brief-h" className="space-y-4">
+      <h2 id="brief-h" className="font-display text-2xl font-semibold">Your brief</h2>
       <div>
         <label htmlFor="topic" className="text-sm font-medium">Research topic or question</label>
         <textarea id="topic" value={topic} onChange={(e) => setTopic(e.target.value.replace(/\s*\n\s*/g, " "))} maxLength={LIMITS.topicMax} disabled={disabled} rows={Math.min(7, Math.max(2, Math.ceil(topic.length / 30)))}

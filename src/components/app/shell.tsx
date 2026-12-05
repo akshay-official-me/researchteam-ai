@@ -14,6 +14,8 @@ import { useWorkspace } from "@/lib/workspace";
 import { CommandPalette } from "./palette";
 import { NAV, labelFor } from "./nav";
 
+const PRIMARY = ["/app/", "/app/library/", "/app/new/", "/app/runs/"];
+
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const w = useWorkspace();
@@ -87,6 +89,39 @@ function Toasts() {
   );
 }
 
+/** Secondary pages live behind one masthead menu, so the top line stays about reading and writing reports. */
+function MoreMenu() {
+  const w = useWorkspace();
+  const r = useRouter();
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { setOpen(false); }, [path]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div ref={box} className="relative hidden lg:block">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-muted">
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-primary font-mono text-[11px] text-primary-foreground">{w.session?.name.split(" ").map((x) => x[0]).join("")}</span>
+        Workspace<Glyph name="down" size={14} />
+      </button>
+      {open && (
+        <div className="rise absolute right-0 z-40 mt-2 w-64 border border-border border-t-2 border-t-foreground bg-card p-2 shadow-xl">
+          <p className="px-3 py-1 text-xs text-muted-foreground"><span className="block text-sm font-medium text-foreground">{w.session?.name}</span>{w.session?.role} · {w.prefs.workspace}</p>
+          <nav aria-label="Workspace pages"><ul className="mt-1 border-t border-border pt-1">{NAV.flatMap((g) => g.items).filter((n) => !PRIMARY.includes(n.href)).map((n) => (
+            <li key={n.href}><Link href={n.href} aria-current={path.startsWith(n.href.slice(0, -1)) ? "page" : undefined} className="flex min-h-11 items-center gap-3 px-3 text-sm hover:bg-muted aria-[current=page]:font-semibold"><Glyph name={n.icon} className="shrink-0" />{n.label}</Link></li>))}</ul></nav>
+          <button onClick={() => { w.signOut(); r.push("/"); }} className="mt-1 flex min-h-11 w-full items-center gap-3 border-t border-border px-3 text-sm hover:bg-muted"><Glyph name="out" />Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const w = useWorkspace();
   const r = useRouter();
@@ -115,23 +150,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [label, inDossier, w.ready]);
   if (!w.ready || !w.session) return <div className="mx-auto max-w-5xl space-y-4 p-6" role="status" aria-label="Loading workspace"><Skeleton className="h-10 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div>;
   const brand = (
-    <Link href="/app/" className="flex min-h-11 items-center gap-2.5 px-3"><Logo /><span className="font-display text-lg font-semibold leading-none tracking-tight">ResearchTeam</span></Link>
+    <Link href="/app/" className="flex min-h-11 items-center gap-2.5 px-1"><Logo /><span className="font-display text-lg font-semibold leading-none tracking-tight sm:text-2xl max-[339px]:sr-only">ResearchTeam</span></Link>
   );
+  const pendingAny = w.dossiers.some((d) => pendingOf(d) > 0);
   return (
-    <div className="flex min-h-screen print:block">
+    <div className="flex min-h-screen flex-col print:block">
       <a href="#main" className="app-chrome sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-      <aside className="app-chrome sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r-2 border-foreground/80 bg-card lg:flex">
-        <div className="border-b border-border py-3">{brand}</div>
-        <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav /></div>
-        <div className="border-t border-border p-3 text-xs"><p className="kicker">Workspace</p><p className="mt-0.5 truncate font-medium">{w.prefs.workspace}</p><p className="text-muted-foreground">Sample data · demo plan</p></div>
-      </aside>
       {drawer && (
         <div className="app-chrome fixed inset-0 z-50 lg:hidden" onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(false); }}>
           <div className="absolute inset-0 bg-foreground/40" aria-hidden="true" />
           <div ref={menu} role="dialog" aria-modal="true" aria-label="Menu" className="slide-in relative flex h-full w-72 max-w-[85vw] flex-col border-r-2 border-foreground/80 bg-card">
-            <div className="flex items-center justify-between border-b border-border py-3 pr-2">{brand}<button aria-label="Close menu" data-autofocus onClick={() => setDrawer(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center"><Glyph name="close" /></button></div>
+            <div className="flex items-center justify-between border-b border-border py-3 pl-2 pr-2">{brand}<button aria-label="Close menu" data-autofocus onClick={() => setDrawer(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center"><Glyph name="close" /></button></div>
             <div className="flex min-h-0 flex-1 flex-col pt-3"><Nav onNavigate={closeMenu} /></div>
-            <div className="flex items-center justify-between gap-2 border-t border-border p-3 text-xs sm:hidden">
+            <div className="flex items-center justify-between gap-2 border-t border-border p-3 text-xs">
               <span className="min-w-0 truncate"><span className="block font-medium">{w.session.name}</span><span className="text-muted-foreground">{w.session.role}</span></span>
               <Button variant="outline" onClick={() => { w.signOut(); r.push("/"); }} className="min-h-11"><Glyph name="out" size={16} />Sign out</Button>
             </div>
@@ -139,25 +170,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-5">
-          <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
-          <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5">
-            <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="inline-flex min-h-11 items-center hover:underline">{w.prefs.workspace}</Link></li>
-            <li aria-hidden="true" className="hidden text-muted-foreground sm:block">/</li>
-            {inDossier && <><li className="shrink-0"><Link href="/app/library/" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Library</Link></li><li aria-hidden="true" className="text-muted-foreground">/</li></>}
-            <li aria-current="page" className="line-clamp-2 min-w-0 whitespace-normal text-xs font-medium leading-tight sm:text-sm">{label}</li></ol></nav>
-          <button onClick={() => setCmd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
-            <Glyph name="search" /><span className="hidden sm:inline">Search or jump to…</span><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd></button>
-          <Bell />
-          <ThemeToggle />
-          <div className="hidden items-center gap-2 border-l border-border pl-3 sm:flex">
-            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-mono text-xs text-primary-foreground">{w.session.name.split(" ").map((x) => x[0]).join("")}</span>
-            <span className="text-xs leading-tight"><span className="block font-medium">{w.session.name}</span><span className="text-muted-foreground">{w.session.role}</span></span>
-            <button aria-label="Sign out" onClick={() => { w.signOut(); r.push("/"); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-muted"><Glyph name="out" /></button>
+        <header className="app-chrome masthead-rule sticky top-0 z-30 bg-background/95 backdrop-blur">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-6">
+            <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
+            {brand}
+            <nav aria-label="Main" className="ml-6 hidden self-stretch lg:block"><ul className="flex h-full gap-1">{PRIMARY.map((href) => labelFor(href)!).map((n) => (
+              <li key={n.href} className="flex"><Link href={n.href} aria-current={(n.href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(n.href.slice(0, -1)) || (n.href === "/app/library/" && inDossier)) ? "page" : undefined} className="nav-link flex min-h-11 items-center gap-2 px-3 text-sm">{n.label}
+                {n.href === "/app/library/" && pendingAny && <span className="size-2 rounded-full bg-signal"><span className="sr-only">Dossiers need review</span></span>}</Link></li>))}</ul></nav>
+            <span className="flex-1" />
+            <button onClick={() => setCmd(true)} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
+              <Glyph name="search" /><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] xl:inline">⌘K</kbd></button>
+            <Bell />
+            <ThemeToggle />
+            <MoreMenu />
           </div>
         </header>
-        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-5 sm:py-8"><CrumbContext.Provider value={setCrumb}>{children}</CrumbContext.Provider></main>
-        <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
+        {inDossier && (
+          <nav aria-label="Breadcrumb" className="app-chrome mx-auto w-full max-w-7xl px-3 text-xs sm:px-6"><ol className="flex items-center gap-1.5 border-b border-border">
+            <li className="shrink-0"><Link href="/app/library/" className="inline-flex min-h-11 min-w-11 items-center hover:underline">Library</Link></li><li aria-hidden="true" className="text-muted-foreground">/</li>
+            <li aria-current="page" className="line-clamp-2 min-w-0 py-1 text-muted-foreground">{label}</li></ol></nav>
+        )}
+        <main id="main" className="app-main mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-6 sm:px-6 sm:py-8"><CrumbContext.Provider value={setCrumb}>{children}</CrumbContext.Provider></main>
+        <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace for the fictional Northfield &amp; Pike agency · all data is invented · built by Akshay Kumar</footer>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />
       <Toasts />
