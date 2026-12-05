@@ -7,3 +7,4 @@ Known: live BYOK untested with real keys; axe skipped in Firefox; WebKit unavail
 Deploy: npm run build && wrangler pages deploy out --project-name researchteam-ai
 QA minor notes N1, N2 fixed (2 Dec): edit survives keep/remove; approved dossier prints as approved after reload. Gates: lint, tsc, 28 unit, build, e2e 32 passed 4 skipped.
 Next: nothing open; QA PASS at 654e384 (N1, N2 verified fixed on live).
+5 Dec: editorial masthead redesign shipped; 360px header fix; e2e sign-in wait fixed for CI.

@@ -78,6 +78,7 @@ test("Ctrl+Enter runs; new email joins as Admin; hidden rows are not bulk-delete
   await page.goto("/signin/");
   await page.getByLabel("Work email").fill("Sam.Lee@acme.example");
   await page.getByRole("button", { name: "Sign in with email" }).click();
+  await expect(page).toHaveURL(/\/app\/$/);
   await page.goto("/app/team/");
   await expect(page.getByRole("button", { name: "Invite member" })).toBeVisible();
   await expect(page.getByTestId("members")).toContainText("sam.lee@acme.example");
