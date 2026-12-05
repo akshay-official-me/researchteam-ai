@@ -41,7 +41,7 @@ flowchart LR
 Static Next.js export (no server). `src/lib`: `heuristic.ts` (demo agents + claim verification), `live.ts` (LLM agents with validation), `pipeline.ts` (orchestration, step trace, cancel), `review.ts`, `exporter.ts`, `sources.ts` (validation), `llm.ts` (provider client).
 
 ## Quality
-Unit tests (engine, critic, review gate, export, validation, mocked live engine) and Playwright e2e (onboarding, handoffs, review gate, edit/re-check, validation, XSS, BYOK key never persisted, print) in Chromium and Firefox. axe-core: 0 violations (WCAG 2.1 AA + best practice) with 44px touch targets and no sideways scroll, light and dark, at 360px and 1280px, on the empty, results, editing and BYOK states (Chromium). Strict CSP in `public/_headers`. React escapes all content; the app never uses `dangerouslySetInnerHTML` for user text.
+Unit tests (engine, critic, review gate, export, validation, mocked live engine) and Playwright e2e (one-click sign-in, handoffs, review gate, edit/re-check, validation, XSS, BYOK key never persisted, print) in Chromium and Firefox. axe-core: 0 violations (WCAG 2.1 AA + best practice) with 44px touch targets and no sideways scroll, light and dark, at 360px and 1280px, on the empty, results, editing and BYOK states (Chromium). Strict CSP in `public/_headers`. React escapes all content; the app never uses `dangerouslySetInnerHTML` for user text.
 
 ## Run it
 ```bash
