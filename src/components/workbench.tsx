@@ -48,7 +48,7 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
   const live = ai.mode === "byok";
   const needsKey = live && !ai.config;
   const current = id ? w.dossiers.find((d) => d.id === id) : undefined;
-  useCrumb(current?.title);
+  useCrumb(current?.topic);
   const sig = (t: string, s: Source[], h: string) => JSON.stringify([t.trim(), s.map((x) => x.text), parseHypotheses(h)]);
 
   useEffect(() => {
@@ -155,9 +155,12 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
         </div>
         <div id="results" className="space-y-4">
           {!steps && !runErr && (
-            <section className="no-print rounded-lg border border-dashed border-border p-6 text-center" aria-label="Results placeholder">
-              <p className="font-medium">No run yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Load the sample or add your own topic and sources, then run the team. Handoffs, each agent&apos;s inputs and outputs, and the cited report appear here.</p>
+            <section className="no-print rounded-lg border border-border bg-card p-5" aria-label="Results placeholder">
+              <h2 className="font-display text-xl font-semibold">No run yet</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Add a topic and at least one source, then run the team. This is what you will get back:</p>
+              <ol className="mt-4 border-l border-border pl-4">{AGENTS.map((a, i) => (
+                <li key={a.id} className="relative pb-4 last:pb-0"><span aria-hidden="true" className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full border border-foreground/50 bg-card" /><span className="font-mono text-xs text-signal">{i + 1}</span> <span className="font-display font-semibold">{a.name}</span><span className="block text-sm text-muted-foreground">{a.role}</span></li>))}</ol>
+              {sources.length === 0 && <Button variant="outline" onClick={loadSample} className="mt-4 min-h-11">Fill in the sample brief</Button>}
             </section>
           )}
           {busy && <p role="status" className="no-print text-sm font-medium">The team is working…</p>}

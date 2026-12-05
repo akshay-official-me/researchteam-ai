@@ -49,8 +49,8 @@ export function BriefPanel({ topic, setTopic, sources, setSources, hyp, setHyp, 
       <h2 id="brief-h" className="text-xl font-semibold">1. Your brief</h2>
       <div>
         <label htmlFor="topic" className="text-sm font-medium">Research topic or question</label>
-        <input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={LIMITS.topicMax} disabled={disabled}
-          placeholder="e.g. Should we enter the UK market in 2027?" className={`${field} mt-1`} aria-describedby="topic-help" />
+        <textarea id="topic" value={topic} onChange={(e) => setTopic(e.target.value.replace(/\s*\n\s*/g, " "))} maxLength={LIMITS.topicMax} disabled={disabled} rows={Math.min(7, Math.max(2, Math.ceil(topic.length / 30)))}
+          placeholder="e.g. Should we enter the UK market in 2027?" className={`${field} mt-1 resize-none`} aria-describedby="topic-help" />
         <p id="topic-help" className="mt-1 text-xs text-muted-foreground">{topic.trim().length}/{LIMITS.topicMax} characters</p>
       </div>
 

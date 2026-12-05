@@ -13,5 +13,5 @@ export function DossierPage() {
   const d = id ? w.dossiers.find((x) => x.id === id) : undefined;
   if (id === undefined || !w.ready) return <Skeleton className="h-64 w-full" />;
   if (!d) return <Empty title="Dossier not found" body="It may have been deleted, or the link is from another browser. Dossiers live in this browser only." action={<Link href="/app/library/" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm hover:bg-muted">Open the library</Link>} />;
-  return (<><PageHeader title={d.title} lede={`${d.sample ? "Sample dossier (fictional). " : ""}Edit the topic or sources and re-run, review flagged claims, then approve and export.`} /><Workbench dossierId={d.id} /></>);
+  return (<><PageHeader title={d.topic} lede={`${d.sample ? "Sample dossier (fictional). " : ""}Edit the topic or sources and re-run, review flagged claims, then approve and export.`} /><Workbench dossierId={d.id} /></>);
 }

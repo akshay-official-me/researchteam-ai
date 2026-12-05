@@ -60,7 +60,7 @@ export async function liveWrite(ask: Ask, topic: string, plan: Plan, findings: F
   }).filter((s) => s.claims.length);
   if (k === 0) throw new Error("Writer returned no claims");
   if (hypotheses.length) sections.push({ heading: "Hypotheses to test", claims: hypotheses.map((h, i) => ({ id: `H${i + 1}`, text: h, cites: bestSourceFor(h, sources), kind: "hypothesis" as const })) });
-  return { title: str(j.title, 160) || `Research brief: ${topic}`, sections };
+  return { title: str(j.title, 160) || topic, sections };
 }
 
 /** Worse of: deterministic source check, and an LLM judge. Either can flag; neither can un-flag the other. */

@@ -87,7 +87,7 @@ export function demoWrite(topic: string, plan: Plan, findings: Finding[], hypoth
       claims: hypotheses.map((h, i) => ({ id: `H${i + 1}`, text: h, cites: bestSourceFor(h, sources), kind: "hypothesis" as const })),
     });
   }
-  return { title: `Research brief: ${topic}`, sections };
+  return { title: topic, sections };
 }
 
 export function bestSentence(claim: string, text: string): { sentence: string; containment: number } | null {

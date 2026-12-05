@@ -61,7 +61,7 @@ export function Landing() {
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Hero />
         <section id="features" aria-labelledby="f-h" className="scroll-mt-4 py-10">
-          <p className="kicker">What is inside</p><h2 id="f-h" className="mt-1 font-display text-3xl font-semibold tracking-tight">A full research workspace, not a chat box</h2>
+          <p className="kicker">What is inside</p><h2 id="f-h" className="mt-1 font-display text-3xl font-semibold tracking-tight">Every claim keeps its paper trail</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{FEATURES.map((f) => (
             <li key={f.t} className="folio rounded-lg border border-border bg-card p-5"><Glyph name={f.icon} size={22} className="text-signal" /><h3 className="mt-3 font-display text-lg font-semibold">{f.t}</h3><p className="mt-1 text-sm text-muted-foreground">{f.d}</p></li>))}</ul>
         </section>

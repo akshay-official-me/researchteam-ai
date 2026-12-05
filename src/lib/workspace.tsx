@@ -7,7 +7,7 @@ import { load as loadDossiers, persist as persistDossiers, seedDossiers, type Do
 
 export type Toast = { id: number; msg: string; kind: "ok" | "error" | "info"; undo?: () => void };
 export type Session = { name: string; email: string; role: string; title: string };
-const K = { session: "rt.session.v1", members: "rt.members.v1", activity: "rt.activity.v1", notes: "rt.notes.v1", keys: "rt.keys.v1", prefs: "rt.prefs.v1", onboarded: "rt.onboarded.v1" };
+const K = { session: "rt.session.v1", members: "rt.members.v1", activity: "rt.activity.v1", notes: "rt.notes.v1", keys: "rt.keys.v1", prefs: "rt.prefs.v1" };
 
 function read<T>(key: string, fallback: () => T): T {
   const f = fallback();
@@ -20,7 +20,7 @@ type Ctx = {
   ready: boolean; session: Session | null; signIn: (s?: Partial<Session>) => void; signOut: () => void;
   members: Member[]; setMembers: (m: Member[]) => void; activity: Activity[]; log: (kind: ActivityKind, target: string, extra?: Partial<Activity>) => void;
   notes: Note[]; notify: (title: string, body: string, href?: string) => void; markNotes: (read: boolean, id?: string) => void;
-  keys: ApiKey[]; setKeys: (k: ApiKey[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void; onboarded: boolean; setOnboarded: (b: boolean) => void;
+  keys: ApiKey[]; setKeys: (k: ApiKey[]) => void; prefs: Prefs; setPrefs: (p: Prefs) => void;
   dossiers: Dossier[]; saveDossier: (d: Dossier) => void; patchDossier: (id: string, p: Partial<Dossier>) => void; removeDossiers: (ids: string[]) => Dossier[];
   restoreDossiers: (d: Dossier[]) => void;
   toasts: Toast[]; toast: (msg: string, kind?: Toast["kind"], undo?: () => void) => void; dismiss: (id: number) => void; resetDemo: () => void;
@@ -36,7 +36,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [notes, setN] = useState<Note[]>([]);
   const [keys, setK] = useState<ApiKey[]>([]);
   const [prefs, setP] = useState<Prefs>(DEFAULT_PREFS);
-  const [onboarded, setOb] = useState(true);
   const [dossiers, setD] = useState<Dossier[]>([]);
   const [toasts, setT] = useState<Toast[]>([]);
   const tid = useRef(1);
@@ -46,14 +45,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const s = read<Session | null>(K.session, () => null as unknown as Session);
     setSession(s && s.name ? s : null);
     setM(read(K.members, () => seedMembers(now))); setA(read(K.activity, () => seedActivity(now))); setN(read(K.notes, () => seedNotes(now)));
-    setK(read(K.keys, () => seedKeys(now))); setP(read(K.prefs, () => DEFAULT_PREFS)); setOb(read(K.onboarded, () => false));
+    setK(read(K.keys, () => seedKeys(now))); setP(read(K.prefs, () => DEFAULT_PREFS));
     const have = loadDossiers();
     if (have) { setD(have); setReady(true); }
     else void seedDossiers(now).then((d) => { persistDossiers(d); setD(d); setReady(true); });
   }, []);
 
   const upd = <T,>(set: (v: T) => void, key: string) => (v: T) => { set(v); write(key, v); };
-  const setMembers = upd(setM, K.members), setKeys = upd(setK, K.keys), setPrefs = upd(setP, K.prefs), setOnboarded = upd(setOb, K.onboarded);
+  const setMembers = upd(setM, K.members), setKeys = upd(setK, K.keys), setPrefs = upd(setP, K.prefs);
   const setDossiers = (f: (d: Dossier[]) => Dossier[]) => setD((d) => { const n = f(d); persistDossiers(n); return n; });
 
   const toast = useCallback((msg: string, kind: Toast["kind"] = "ok", undo?: () => void) => {
@@ -84,9 +83,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const restoreDossiers = (d: Dossier[]) => setDossiers((l) => [...d, ...l.filter((x) => !d.some((y) => y.id === x.id))]);
 
   const value = useMemo<Ctx>(() => ({
-    ready, session, signIn, signOut, members, setMembers, activity, log, notes, notify, markNotes, keys, setKeys, prefs, setPrefs, onboarded, setOnboarded,
+    ready, session, signIn, signOut, members, setMembers, activity, log, notes, notify, markNotes, keys, setKeys, prefs, setPrefs,
     dossiers, saveDossier, patchDossier, removeDossiers, restoreDossiers, toasts, toast, dismiss, resetDemo,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ready, session, members, activity, notes, keys, prefs, onboarded, dossiers, toasts, log, notify, toast]);
+  }), [ready, session, members, activity, notes, keys, prefs, dossiers, toasts, log, notify, toast]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

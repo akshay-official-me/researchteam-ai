@@ -6,7 +6,6 @@ async function signIn(page: Page) {
   await page.reload();
   await page.getByTestId("demo-signin").first().click();
   await expect(page).toHaveURL(/\/app\/$/);
-  await page.getByRole("button", { name: "Skip setup" }).click();
 }
 async function runSample(page: Page) {
   await page.goto("/app/new/");
@@ -79,7 +78,6 @@ test("Ctrl+Enter runs; new email joins as Admin; hidden rows are not bulk-delete
   await page.goto("/signin/");
   await page.getByLabel("Work email").fill("Sam.Lee@acme.example");
   await page.getByRole("button", { name: "Sign in with email" }).click();
-  await page.getByRole("button", { name: "Skip setup" }).click();
   await page.goto("/app/team/");
   await expect(page.getByRole("button", { name: "Invite member" })).toBeVisible();
   await expect(page.getByTestId("members")).toContainText("sam.lee@acme.example");

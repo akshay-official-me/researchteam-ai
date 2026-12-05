@@ -37,7 +37,7 @@ export async function seedDossiers(now: number): Promise<Dossier[]> {
     const at = now - s.ageDays * D;
     out.push({ ...d, id: `seed${i + 1}`, status: s.status, tags: s.tags, createdAt: at, updatedAt: at + 3_600_000, sample: true, starred: i === 0,
       runs: [{ ...d.runs[0], at: at + 1_800_000 }, ...(i === 1 ? [{ ...d.runs[0], at: at - D, flagged: d.runs[0].flagged + 1 }] : [])],
-      reviewer: s.status === "approved" ? "Priya Raman" : "" });
+      reviewer: s.status === "approved" ? "Hannah Lindqvist" : "" });
     if (s.status === "approved" && d.run) { const dec: Decisions = {}; for (const v of d.run.verdicts) if (v.status !== "supported") dec[v.claimId] = { action: "keep" }; out[i].decisions = dec; }
   }
   return out;

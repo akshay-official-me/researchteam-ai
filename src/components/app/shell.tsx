@@ -7,7 +7,7 @@ import { Logo } from "@/components/kit/icons";
 import { Glyph } from "@/components/kit/glyph";
 import { ThemeToggle } from "@/components/kit/theme-toggle";
 import { Button } from "@/components/kit/ui";
-import { Modal, Skeleton, ago, useDialogFocus } from "@/components/kit/primitives";
+import { Skeleton, ago, useDialogFocus } from "@/components/kit/primitives";
 import { CrumbContext } from "./crumb";
 import { pendingOf } from "@/lib/dossiers";
 import { useWorkspace } from "@/lib/workspace";
@@ -87,42 +87,6 @@ function Toasts() {
   );
 }
 
-function Onboarding() {
-  const w = useWorkspace();
-  const r = useRouter();
-  const [step, setStep] = useState(0);
-  const [goal, setGoal] = useState("Test a business decision");
-  const open = w.ready && !w.onboarded;
-  const finish = (go: string) => { w.setOnboarded(true); w.log("settings", "Finished workspace setup", { detail: goal }); r.push(go); };
-  const goals = ["Test a business decision", "Compare vendors or tools", "Summarise internal documents", "Just look around"];
-  return (
-    <Modal open={open} onClose={() => w.setOnboarded(true)} title={`Welcome to ResearchTeam, ${w.session?.name.split(" ")[0] ?? ""}`}>
-      <p className="kicker">Step {step + 1} of 3</p>
-      {step === 0 && (<>
-        <p className="mt-2 text-sm">What will you research first? This only tailors the tips; you can change it any time.</p>
-        <div role="radiogroup" aria-label="Goal" className="mt-3 grid gap-2">{goals.map((g) => (
-          <button key={g} role="radio" aria-checked={goal === g} onClick={() => setGoal(g)} className={`min-h-11 rounded-lg border px-3 text-left text-sm ${goal === g ? "border-signal bg-muted font-medium" : "border-border hover:bg-muted"}`}>{g}</button>))}</div>
-      </>)}
-      {step === 1 && (<>
-        <p className="mt-2 text-sm">Four agents work in plain view: a <strong>Planner</strong> splits your topic into questions, a <strong>Researcher</strong> quotes your sources, a <strong>Writer</strong> drafts claims with citations, and a <strong>Critic</strong> flags every claim your sources do not back up.</p>
-        <p className="mt-2 text-xs text-muted-foreground">Nothing is exported until a named person has decided on each flagged claim.</p>
-      </>)}
-      {step === 2 && (<>
-        <p className="mt-2 text-sm">Open the sample dossier: four fictional documents from Northfield &amp; Pike and two assumptions to test. It runs in demo mode with no key.</p>
-        <p className="mt-3 rounded-lg border border-border bg-muted p-3 font-display text-lg">“Should Northfield &amp; Pike adopt AI-assisted client reporting?”</p>
-      </>)}
-      <div className="mt-5 flex flex-wrap justify-between gap-2">
-        <Button variant="ghost" onClick={() => w.setOnboarded(true)}>Skip setup</Button>
-        <div className="flex gap-2">
-          {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}
-          {step < 2 ? <Button onClick={() => setStep(step + 1)}>Continue</Button>
-            : <Button onClick={() => finish("/app/dossier/?id=seed1")}>Open the sample dossier</Button>}
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const w = useWorkspace();
   const r = useRouter();
@@ -177,11 +141,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="app-chrome sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-5">
           <button onClick={() => setDrawer(true)} aria-label="Open menu" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-foreground/25 bg-card hover:bg-muted lg:hidden"><Glyph name="menu" /></button>
-          <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5 truncate">
+          <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-sm"><ol className="flex items-center gap-1.5">
             <li className="hidden truncate text-muted-foreground sm:block"><Link href="/app/" className="inline-flex min-h-11 items-center hover:underline">{w.prefs.workspace}</Link></li>
             <li aria-hidden="true" className="hidden text-muted-foreground sm:block">/</li>
             {inDossier && <><li className="shrink-0"><Link href="/app/library/" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Library</Link></li><li aria-hidden="true" className="text-muted-foreground">/</li></>}
-            <li aria-current="page" className="min-w-0 truncate font-medium">{label}</li></ol></nav>
+            <li aria-current="page" className="line-clamp-2 min-w-0 whitespace-normal text-xs font-medium leading-tight sm:text-sm">{label}</li></ol></nav>
           <button onClick={() => setCmd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
             <Glyph name="search" /><span className="hidden sm:inline">Search or jump to…</span><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd></button>
           <Bell />
@@ -196,7 +160,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="app-chrome border-t border-border py-4 text-center text-xs text-muted-foreground">Sample workspace · all data is invented for this demo · built by Akshay Kumar</footer>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} />
-      <Onboarding />
       <Toasts />
     </div>
   );
