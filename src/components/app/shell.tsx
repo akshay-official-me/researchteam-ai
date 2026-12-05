@@ -178,7 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <li key={n.href} className="flex"><Link href={n.href} aria-current={(n.href === "/app/" ? path === "/app/" || path === "/app" : path.startsWith(n.href.slice(0, -1)) || (n.href === "/app/library/" && inDossier)) ? "page" : undefined} className="nav-link flex min-h-11 items-center gap-2 px-3 text-sm">{n.label}
                 {n.href === "/app/library/" && pendingAny && <span className="size-2 rounded-full bg-signal"><span className="sr-only">Dossiers need review</span></span>}</Link></li>))}</ul></nav>
             <span className="flex-1" />
-            <button onClick={() => setCmd(true)} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
+            <button onClick={() => setCmd(true)} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 max-sm:hidden rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette (Control or Command K)">
               <Glyph name="search" /><kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] xl:inline">⌘K</kbd></button>
             <Bell />
             <ThemeToggle />
