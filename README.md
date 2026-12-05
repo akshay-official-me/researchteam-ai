@@ -7,7 +7,7 @@
 ![ResearchTeam AI screenshot](docs/screenshot.png)
 
 ## v2: product shell (1 Dec 2026)
-Multi-page workspace behind a one-click demo sign-in: Overview, New research, Library (search, filter, sort, tags, bulk actions), Run history, Analytics (from app data), Activity, Team roles, Integrations/API keys, Usage & billing, Settings, and a ⌘K palette. State is stored in this browser (localStorage). **Simulated and labelled in the UI:** sample team, invoices, API keys, integrations, billing. Competitor notes and unverified claims: `research/COMPETITORS.md`.
+Multi-page workspace behind a one-click demo sign-in: Reading desk, New brief, Library (search, filter, sort, tags, bulk actions), Run history, Analytics (from app data), Activity, Team roles, Integrations/API keys, Usage & billing, Settings, and a ⌘K palette. State is stored in this browser (localStorage). **Simulated and labelled in the UI:** sample team, invoices, API keys, integrations, billing. Competitor notes and unverified claims: `research/COMPETITORS.md`.
 
 ## The problem
 Agencies and consultancies spend hours turning scattered notes into a cited brief, then worry whether every claim is actually backed by a source. This demo shows the pattern for fixing that: specialised agents, visible handoffs, an adversarial checker, and a mandatory human review gate.
