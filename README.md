@@ -55,3 +55,7 @@ Deploy: `npm run build` then `wrangler pages deploy out --project-name researcht
 Sources are capped (8 sources, 60k characters each, 200k total). The demo critic is lexical: it catches missing or altered figures and weak matches, but can miss subtle meaning changes. Dossiers, review decisions, activity, notifications, team changes, demo API key records and preferences persist in this browser's localStorage (an AI key you paste is kept in memory only). There is no server or sync; Settings can export or reset the workspace. Team roles, billing, integrations and API keys are simulated.
 
 Built by Akshay Kumar, available for freelance agentic-AI projects. MIT licensed.
+
+## Auto-deploy
+
+Every push to `main` runs lint, tests, build and browser tests in [GitHub Actions](https://github.com/akshay-official-me/researchteam-ai/actions). If all pass, the build is deployed to https://researchteam-ai.pages.dev (Cloudflare Pages).
