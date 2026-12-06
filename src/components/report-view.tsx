@@ -8,6 +8,17 @@ import { cn } from "@/lib/cn";
 /** Evidence arrives as `S1: "quote"`; the margin already names the source, so only the quote is printed. */
 const quote = (e: string) => e.replace(/^S\d+:\s*/, "").replace(/^"+|"+$/g, "");
 
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** True when the claim is its evidence word for word: say so instead of printing the same sentence twice. */
+const isVerbatim = (claim: string, evidence?: string) => !!evidence && norm(quote(evidence)).includes(norm(claim)) && norm(claim).length >= norm(quote(evidence)).length * 0.9;
+/** The source text on either side of a quoted passage, cut at word boundaries. */
+function around(text: string, passage: string) {
+  const flat = text.replace(/\s+/g, " "), q = passage.replace(/\s+/g, " ").trim(), at = flat.indexOf(q);
+  if (at < 0) return null;
+  const before = flat.slice(0, at).trim(), after = flat.slice(at + q.length).trim();
+  return { before: before.length > 110 ? "…" + before.slice(-110).replace(/^\S*\s/, "") : before, after: after.length > 110 ? after.slice(0, 110).replace(/\s\S*$/, "") + "…" : after };
+}
+
 const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 const BADGE = {
@@ -45,6 +56,8 @@ export function ReportView({ run, sources, decisions, setDecision, readOnly = fa
               const e = effective(c, run.verdicts.find((v) => v.claimId === c.id), d, sources);
               const flagged = e.verdict.status !== "supported";
               const removed = d?.action === "remove";
+              const verbatim = !flagged && isVerbatim(e.claim.text, e.verdict.evidence);
+              const near = verbatim ? e.claim.cites.map((id) => ({ id, c: around(sources.find((s) => s.id === id)?.text ?? "", quote(e.verdict.evidence!)) })).find((x) => x.c) : undefined;
               return (
                 <li key={c.id} id={`claim-${c.id}`} className={cn("claim grid grid-cols-[minmax(0,1fr)] gap-x-8 py-4 pl-3 xl:grid-cols-[minmax(0,1fr)_15rem] print:block", removed && "print:hidden", flagged && !removed && "claim-flagged")}>
                   <div className="min-w-0">
@@ -84,7 +97,9 @@ export function ReportView({ run, sources, decisions, setDecision, readOnly = fa
                       {d && <span className="font-medium">Decision: {d.action === "keep" ? "kept, marked unverified" : d.action === "remove" ? "removed" : "edited"}</span>}
                     </div>
                     {e.claim.cites.length > 0 && <p className="mt-2 hidden text-muted-foreground xl:block">{e.claim.cites.map((id) => `[${id}] ${title(id)}`).join(" · ")}</p>}
-                    {e.verdict.evidence && <p className="mt-1.5 hidden font-display text-sm italic leading-snug text-muted-foreground [overflow-wrap:anywhere] xl:line-clamp-4">“{quote(e.verdict.evidence)}”</p>}
+                    {e.verdict.evidence && !verbatim && <p className="mt-1.5 hidden font-display text-sm italic leading-snug text-muted-foreground [overflow-wrap:anywhere] xl:line-clamp-4">“{quote(e.verdict.evidence)}”</p>}
+                    {verbatim && <p className="mt-2 font-medium">Verbatim from {near?.id ?? e.claim.cites[0]}</p>}
+                    {near?.c && (near.c.before || near.c.after) && <p className="mt-1 font-display text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{near.c.before} <mark className="rounded-sm bg-muted px-1 font-sans text-[11px] font-medium text-foreground">this claim</mark> {near.c.after}</p>}
                     <details>
                       <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">Critic&apos;s reasoning</summary>
                       <p>{e.verdict.reason}</p>

@@ -13,7 +13,7 @@ function excerpt(d: Dossier) {
   const claims = d.run?.report.sections.flatMap((s) => s.claims) ?? [];
   const open = claims.find((c) => !d.decisions[c.id] && d.run?.verdicts.some((v) => v.claimId === c.id && v.status !== "supported"));
   const c = open ?? claims[0];
-  return c ? { label: open ? "Open question" : "Opens with", text: c.text, open: !!open } : null;
+  return c ? { label: open ? "Claim to decide" : "Opens with", text: c.text, open: !!open } : null;
 }
 
 const dl = (name: string, text: string, type = "text/csv") => { const u = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };

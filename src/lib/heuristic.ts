@@ -10,7 +10,7 @@ export const ANGLES: Angle[] = [
   { key: "benefit", heading: "Benefits and opportunities", ask: (t) => `What benefits or opportunities do the sources describe for "${subj(t)}"?`, cues: ["save", "saved", "reduce", "reduced", "faster", "improve", "improved", "fell", "reduction", "rated", "equal", "better", "want", "wanted", "clearer", "increase", "gain", "benefit", "opportunity", "growth", "grow", "efficient", "productivity", "revenue", "cut"] },
   { key: "cost", heading: "Costs and effort", ask: (t) => `What does it cost, and what effort is involved in "${subj(t)}"?`, cues: ["cost", "price", "pricing", "fee", "budget", "subscription", "month", "licence", "license", "setup", "training", "invest", "$", "per"] },
   { key: "risk", heading: "Risks and constraints", ask: (t) => `What risks, objections or constraints do the sources raise about "${subj(t)}"?`, cues: ["risk", "concern", "privacy", "compliance", "error", "accuracy", "limit", "challenge", "worry", "worried", "confidential", "legal", "quality", "refuse", "worries", "consent"] },
-  { key: "next", heading: "Recommended next steps", ask: (t) => `What do the sources recommend as next steps for "${subj(t)}"?`, cues: ["recommend", "should", "next", "plan", "start", "propose", "suggest", "action", "step", "must", "need", "decide"] },
+  { key: "next", heading: "What the sources say about next steps", ask: (t) => `What do the sources recommend as next steps for "${subj(t)}"?`, cues: ["recommend", "should", "next", "plan", "start", "propose", "suggest", "action", "step", "must", "need", "decide"] },
 ];
 
 type Scored = { quote: string; sourceId: string; score: number };

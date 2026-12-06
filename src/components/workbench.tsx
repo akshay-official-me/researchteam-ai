@@ -199,6 +199,21 @@ export function Workbench({ dossierId }: { dossierId?: string }) {
             <div className="w-full"><EvidenceStrip run={run} sources={runSources} decisions={decisions} /></div>
             <p className="w-full text-xs text-muted-foreground"><Streamed key={summary} text={summary} /> Confidence is a rule-based check, not a guarantee.</p>
           </section>
+          {pending.length > 0 && (
+            <section aria-label="Claims waiting for you" className="no-print space-y-3 border-l-4 border-signal bg-card p-3 lg:hidden">
+              {run.report.sections.flatMap((s) => s.claims).filter((c) => pending.includes(c.id)).map((c) => (
+                <div key={c.id}>
+                  <p className="font-display text-base leading-snug [overflow-wrap:anywhere]">{c.text}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{run.verdicts.find((v) => v.claimId === c.id)?.reason}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button variant="outline" className="min-h-11" onClick={() => setDecision(c.id, { action: "keep" })}>Keep as unverified</Button>
+                    <Button variant="outline" className="min-h-11" onClick={() => setDecision(c.id, { action: "remove" })}>Drop claim</Button>
+                    <a href={`#claim-${c.id}`} className="inline-flex min-h-11 items-center px-1 text-sm underline underline-offset-4">Edit in report</a>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
           {progress}
           <ReportView run={run} sources={runSources} decisions={decisions} setDecision={setDecision} reviewer={canExport ? reviewer : savedApproval} approved={canExport || !!savedApproval} />
           <section id="exp" aria-labelledby="exp-h" className="no-print scroll-mt-24 space-y-3 border-t-2 border-foreground pt-4">
