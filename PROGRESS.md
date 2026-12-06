@@ -9,3 +9,4 @@ QA minor notes N1, N2 fixed (2 Dec): edit survives keep/remove; approved dossier
 Next: nothing open; QA PASS at 654e384 (N1, N2 verified fixed on live).
 5 Dec: editorial masthead redesign shipped; 360px header fix; e2e sign-in wait fixed for CI.
 6 Dec: Design QA (7.6) fixes: verbatim claims show surrounding source text, flagged claims decidable at top on phones, stacked run history, 'Claim to decide'. lint, tsc, 28 unit, 32 e2e pass (4 skipped).
+- 6 Dec: Design QA re-score of 8424271: 8.0 PASS. Polish left: claims copy sources, 'this claim' chip, run time wrap on phones, clipped report tabs.
